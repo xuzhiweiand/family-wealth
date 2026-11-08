@@ -7,11 +7,11 @@
         "material": {
           "certpath": "C:\\Users\\xuzhiweiand\\.ohos\\config\\default_harmony_EqLC-xlhEfrZp6_QiGDpdKObQKrMKhPIiAO9JbrQtK0=.cer",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001A74D4DD04B9FE0E00BC8D27A6660EDD83BCB11050D57DA9EE34685A89092967F612E32C173922",
+          "keyPassword": "0000001BEDEDDB2F04C3AC569E89BA88716DC3A10BF23DD0981DB5D3E19D999844F2D953405CB2EEDBCD36",
           "profile": "C:\\Users\\xuzhiweiand\\.ohos\\config\\default_harmony_EqLC-xlhEfrZp6_QiGDpdKObQKrMKhPIiAO9JbrQtK0=.p7b",
           "signAlg": "SHA256withECDSA",
           "storeFile": "C:\\Users\\xuzhiweiand\\.ohos\\config\\default_harmony_EqLC-xlhEfrZp6_QiGDpdKObQKrMKhPIiAO9JbrQtK0=.p12",
-          "storePassword": "0000001AFE5B863CFEAAAF7223E30AEA465EC84453692A6C1AC27B51425A78CE5429BF056125A34EA167"
+          "storePassword": "0000001B7C59E05872C18ADF7130FC2B560DD3643A666415EB92F8D0C0F15FF42CA7EB3999E692CF0A79F5"
         }
       }
     ],

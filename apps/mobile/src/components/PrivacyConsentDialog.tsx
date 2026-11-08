@@ -9,7 +9,7 @@ import { COLORS } from '../theme';
 import { FONT, SERIF_CN_TEXT } from '../typography';
 import { Modal, View, TouchableOpacity, Linking, BackHandler, StyleSheet } from 'react-native';
 import { Text, YStack } from 'tamagui';
-import { PRIVACY_POLICY_URL, savePrivacyConsent } from '../services/privacy-consent';
+import { PRIVACY_POLICY_URL, USER_AGREEMENT_URL, savePrivacyConsent } from '../services/privacy-consent';
 
 interface Props {
   visible: boolean;
@@ -19,6 +19,9 @@ interface Props {
 export function PrivacyConsentDialog({ visible, onAgree }: Props) {
   const openPolicy = () => {
     void Linking.openURL(PRIVACY_POLICY_URL);
+  };
+  const openAgreement = () => {
+    void Linking.openURL(USER_AGREEMENT_URL);
   };
 
   const handleDisagree = () => {
@@ -43,11 +46,15 @@ export function PrivacyConsentDialog({ visible, onAgree }: Props) {
             <Text fontSize={14} color={COLORS.text} lineHeight={22}>
               感谢您使用家资。我们非常重视您的个人信息和隐私保护。{'\n\n'}
               在您使用本应用前，请仔细阅读并充分理解
+              <Text color={COLORS.inkSoft} onPress={openAgreement}>
+                《用户协议》
+              </Text>
+              与
               <Text color={COLORS.inkSoft} onPress={openPolicy}>
                 《隐私政策》
               </Text>
               的全部内容。您的资产数据采用端到端加密存储，服务端无法查看明文。{'\n\n'}
-              点击"同意"即表示您已阅读并同意隐私政策的全部内容。
+              点击"同意"即表示您已阅读并同意用户协议与隐私政策的全部内容。
             </Text>
             <YStack space="$sm" marginTop="$sm">
               <TouchableOpacity style={styles.agreeBtn} onPress={() => void handleAgree()}>

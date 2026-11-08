@@ -12,6 +12,10 @@ const KEY = 'family-wealth.privacy-consent.v1';
 export const PRIVACY_POLICY_URL =
   'https://github.com/xuzhiweiand/family-wealth/blob/main/docs/privacy-policy.md';
 
+/** 用户协议公网地址（GitHub 托管，随仓库版本管理） */
+export const USER_AGREEMENT_URL =
+  'https://github.com/xuzhiweiand/family-wealth/blob/main/docs/user-agreement.md';
+
 export async function hasConsentedPrivacy(): Promise<boolean> {
   try {
     return (await AsyncStorage.getItem(KEY)) === '1';

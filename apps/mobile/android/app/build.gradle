@@ -53,8 +53,8 @@ android {
         applicationId "com.familywealth.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 13
-        versionName "0.5.0"
+        versionCode 14
+        versionName "0.6.0"
     }
     signingConfigs {
         debug {

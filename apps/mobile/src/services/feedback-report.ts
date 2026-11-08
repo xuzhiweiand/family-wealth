@@ -8,7 +8,7 @@ import { supabaseConfig } from './supabase';
 import type { FeedbackRecord } from './feedback-store';
 
 /** 与 apps/mobile/package.json version 保持一致 */
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.6.0';
 
 export interface FeedbackReportResult {
   ok: boolean;
