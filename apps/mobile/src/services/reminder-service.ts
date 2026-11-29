@@ -87,9 +87,11 @@ export class ReminderService {
     }
   }
 
-  /** 获取当前设置（只读副本） */
+  /** 获取当前设置（只读副本，dates 深拷贝避免外部误改） */
   getSettings(): ReminderSettings | null {
-    return this.settings ? { ...this.settings } : null;
+    return this.settings
+      ? { ...this.settings, dates: this.settings.dates.map((d) => ({ ...d })) }
+      : null;
   }
 
   /** 获取当前计划（供 UI 展示「下次提醒」） */

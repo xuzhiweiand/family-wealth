@@ -139,6 +139,37 @@ describe('InMemoryAuthClient', () => {
     expect(sent.ok).toBe(false);
   });
 
+  it('邮箱验证码发送与校验（更换登录邮箱）', async () => {
+    await client.signUp({ email: 'bind-me@example.com', password: 'pw-bind-123', displayName: '绑定' });
+    const sent = await client.sendEmailBindingCode('new-mail@example.com');
+    expect(sent.ok).toBe(true);
+    expect(sent.data?.devCode).toMatch(/^\d{6}$/);
+
+    const wrong = await client.confirmEmailBinding('new-mail@example.com', '000000');
+    expect(wrong.ok).toBe(false);
+
+    const ok = await client.confirmEmailBinding('new-mail@example.com', sent.data!.devCode!);
+    expect(ok.ok).toBe(true);
+    expect(ok.data?.email).toBe('new-mail@example.com');
+
+    await client.signOut();
+    const relogin = await client.signIn({ email: 'new-mail@example.com', password: 'pw-bind-123' });
+    expect(relogin.ok).toBe(true);
+    expect(relogin.data?.user.email).toBe('new-mail@example.com');
+  });
+
+  it('邮箱格式非法 / 与当前邮箱相同 / 已注册时拒绝发送', async () => {
+    await client.signUp({ email: 'me@example.com', password: 'pw-me-123', displayName: '我' });
+    expect((await client.sendEmailBindingCode('not-an-email')).ok).toBe(false);
+    expect((await client.sendEmailBindingCode('me@example.com')).ok).toBe(false);
+
+    await client.signOut();
+    await client.signUp({ email: 'taken@example.com', password: 'pw-taken-123', displayName: '他人' });
+    await client.signOut();
+    await client.signIn({ email: 'me@example.com', password: 'pw-me-123' });
+    expect((await client.sendEmailBindingCode('taken@example.com')).ok).toBe(false);
+  });
+
   it('华为账号绑定到已有邮箱账号后，可直接用华为账号登录', async () => {
     await client.signUp({ email: 'old@example.com', password: 'pw-old-123', displayName: '老用户' });
     await client.signOut();

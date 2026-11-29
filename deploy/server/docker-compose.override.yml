@@ -1,6 +1,25 @@
-# 自托管 Supabase 的 edge-functions 额外环境变量
-# 由 deploy/server 升级脚本写入 /opt/supabase/docker/docker-compose.override.yml
+# 自托管 Supabase 的额外环境变量（由 deploy/server 脚本写入 /opt/supabase/docker/docker-compose.override.yml）
 services:
+  # 自托管 GoTrue 只接受 URL 形式的邮件模板（不读挂载文件/内联 HTML），
+  # 由 caddy 在 compose 内网提供 volumes/templates 下的模板
+  templates-server:
+    image: caddy:2-alpine
+    command: ['caddy', 'file-server', '-r', '/templates', '--listen', ':80']
+    volumes:
+      - ./volumes/templates:/templates
+    restart: unless-stopped
+  auth:
+    depends_on:
+      templates-server:
+        condition: service_started
+    environment:
+      # v0.7.0「我的 → 绑定邮箱」：更换登录邮箱走 6 位验证码（单次确认）
+      GOTRUE_MAILER_SECURE_EMAIL_CHANGE_ENABLED: "false"
+      # 验证码有效期 15 分钟（默认 24 小时过长）
+      GOTRUE_MAILER_OTP_EXP: "900"
+      GOTRUE_MAILER_SUBJECTS_EMAIL_CHANGE: "【家资管理工具】更换邮箱验证码"
+      # 模板内容见 deploy/server/templates/email_change.html（部署到 volumes/templates）
+      GOTRUE_MAILER_TEMPLATES_EMAIL_CHANGE: "http://templates-server/email_change.html"
   functions:
     environment:
       # 华为账号登录（Account Kit）

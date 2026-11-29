@@ -66,13 +66,34 @@ if [ -f "$OVERRIDE" ] && ! grep -q 'HUAWEI_CLIENT_ID' "$OVERRIDE"; then
   exit 1
 fi
 cat >"$OVERRIDE" <<'EOF'
-# 由 upgrade-huawei-auth.sh 生成：为 edge-functions 注入华为账号登录凭据
+# 由 deploy/server 脚本生成：Edge Functions 凭据 + GoTrue 邮件模板
 services:
+  # 自托管 GoTrue 只接受 URL 形式的邮件模板，由 caddy 提供 volumes/templates 下的模板
+  templates-server:
+    image: caddy:2-alpine
+    command: ['caddy', 'file-server', '-r', '/templates', '--listen', ':80']
+    volumes:
+      - ./volumes/templates:/templates
+    restart: unless-stopped
+  auth:
+    depends_on:
+      templates-server:
+        condition: service_started
+    environment:
+      GOTRUE_MAILER_SECURE_EMAIL_CHANGE_ENABLED: "false"
+      GOTRUE_MAILER_OTP_EXP: "900"
+      GOTRUE_MAILER_SUBJECTS_EMAIL_CHANGE: "【家资管理工具】更换邮箱验证码"
+      GOTRUE_MAILER_TEMPLATES_EMAIL_CHANGE: "http://templates-server/email_change.html"
   functions:
     environment:
       HUAWEI_CLIENT_ID: ${HUAWEI_CLIENT_ID:-}
       HUAWEI_CLIENT_SECRET: ${HUAWEI_CLIENT_SECRET:-}
       HUAWEI_REDIRECT_URI: ${HUAWEI_REDIRECT_URI:-}
+      FEEDBACK_SMTP_HOST: ${FEEDBACK_SMTP_HOST:-smtp.163.com}
+      FEEDBACK_SMTP_PORT: ${FEEDBACK_SMTP_PORT:-465}
+      FEEDBACK_SMTP_USER: ${FEEDBACK_SMTP_USER:-}
+      FEEDBACK_SMTP_PASS: ${FEEDBACK_SMTP_PASS:-}
+      FEEDBACK_TO: ${FEEDBACK_TO:-xuzhiweiand@163.com}
 EOF
 echo "==> 已写入 docker-compose.override.yml"
 # setup.sh 在 .env 中固定了 COMPOSE_FILE=docker-compose.yml，会屏蔽 override 自动加载

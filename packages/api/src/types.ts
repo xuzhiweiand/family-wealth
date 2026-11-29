@@ -92,6 +92,15 @@ export interface PhoneBindingResult {
   phone: string;
 }
 
+export interface EmailCodeResult {
+  /** 仅本地兜底实现返回：开发模式下直接回显验证码 */
+  devCode?: string;
+}
+
+export interface EmailBindingResult {
+  email: string;
+}
+
 export type AuthErrorCode =
   | 'INVALID_CREDENTIALS'
   | 'USER_EXISTS'
@@ -117,6 +126,10 @@ export interface AuthClient {
   sendPhoneBindingCode(phone: string): Promise<AuthResult<PhoneCodeResult>>;
   /** 校验验证码并完成手机号绑定 */
   confirmPhoneBinding(phone: string, code: string): Promise<AuthResult<PhoneBindingResult>>;
+  /** 发送邮箱绑定验证码（Supabase Email OTP） */
+  sendEmailBindingCode(email: string): Promise<AuthResult<EmailCodeResult>>;
+  /** 校验验证码并完成邮箱绑定 / 更换 */
+  confirmEmailBinding(email: string, code: string): Promise<AuthResult<EmailBindingResult>>;
   signOut(): Promise<void>;
   /** 注销当前账号：删除服务端账号及其华为绑定关系，本地凭据由调用方清理 */
   deleteAccount(): Promise<AuthResult<null>>;

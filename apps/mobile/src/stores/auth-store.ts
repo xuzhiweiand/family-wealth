@@ -56,6 +56,8 @@ interface AuthState {
   /** 华为首次登录时选择「绑定已有邮箱账号」：邮箱密码校验 + openID 关联 */
   bindHuaweiToEmail: (email: string, password: string) => Promise<boolean>;
   cancelHuaweiLogin: () => Promise<void>;
+  /** 绑定 / 更换登录邮箱成功后，同步内存用户与本地档案 */
+  updateEmail: (email: string) => void;
   signOut: () => Promise<void>;
   /** 注销账号：删除服务端账号并清空本地数据，回到登录页 */
   deleteAccount: () => Promise<boolean>;
@@ -309,6 +311,17 @@ export const useAuthStore = create<AuthState>((set, get) => {
   async cancelHuaweiLogin() {
     await getAuthClient().signOut();
     set({ status: 'idle', pendingHuawei: null, user: null, session: null, error: null });
+  },
+
+  updateEmail(email) {
+    const { user, session } = get();
+    if (!user) return;
+    const nextUser: User = { ...user, email };
+    set({
+      user: nextUser,
+      session: session ? { ...session, email } : null,
+    });
+    void saveUser(JSON.stringify(nextUser));
   },
 
   async signUp(email, password, displayName) {

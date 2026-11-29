@@ -15,6 +15,8 @@ import { generateSalt, toBase64, createPasswordCheckEnvelopeWithUMK, deriveUMK, 
 import type {
   AuthClient,
   AuthResult,
+  EmailBindingResult,
+  EmailCodeResult,
   HuaweiBindEmailInput,
   HuaweiSignInInput,
   HuaweiSignInResult,
@@ -92,13 +94,18 @@ export interface SupabaseAuthPort {
     data: { session: SupabaseSession | null };
     error: AuthErrorLike | null;
   }>;
-  /** 手机号绑定：向新号码发送验证码 */
-  updateUser(attributes: { phone: string }): Promise<{
+  /** 手机号 / 邮箱绑定：向新号码或新邮箱发送验证码 */
+  updateUser(attributes: { phone?: string; email?: string }): Promise<{
     data: { user: SupabaseUser | null };
     error: AuthErrorLike | null;
   }>;
-  /** 手机号绑定：校验验证码 */
-  verifyOtp(params: { phone: string; token: string; type: 'phone_change' }): Promise<{
+  /** 手机号 / 邮箱绑定：校验验证码 */
+  verifyOtp(params: {
+    phone?: string;
+    email?: string;
+    token: string;
+    type: 'phone_change' | 'email_change';
+  }): Promise<{
     data: { user: SupabaseUser | null; session: SupabaseSession | null };
     error: AuthErrorLike | null;
   }>;
@@ -427,6 +434,38 @@ export class SupabaseAuthClient implements AuthClient {
     });
     if (error) return this.mapAuthError(error);
     return { ok: true, data: { phone } };
+  }
+
+  async sendEmailBindingCode(email: string): Promise<AuthResult<EmailCodeResult>> {
+    const { error } = await this.supabase.auth.updateUser({
+      email: email.trim().toLowerCase(),
+    });
+    if (error) {
+      if (/smtp|email provider|rate limit/i.test(error.message)) {
+        return { ok: false, error: { code: 'UNKNOWN', message: '邮件服务暂不可用，请稍后重试' } };
+      }
+      return this.mapAuthError(error);
+    }
+    return { ok: true, data: {} };
+  }
+
+  async confirmEmailBinding(email: string, code: string): Promise<AuthResult<EmailBindingResult>> {
+    const normalized = email.trim().toLowerCase();
+    const { data, error } = await this.supabase.auth.verifyOtp({
+      email: normalized,
+      token: code,
+      type: 'email_change',
+    });
+    if (error) return this.mapAuthError(error);
+
+    const updated = data.user?.email ?? normalized;
+    // profiles 缓存里的邮箱同步更新，避免下次登录用旧邮箱命中失败
+    const userId = data.user?.id;
+    if (userId) {
+      const cached = this.profileCache.get(userId);
+      if (cached) cached.email = updated;
+    }
+    return { ok: true, data: { email: updated } };
   }
 
   async deleteAccount(): Promise<AuthResult<null>> {

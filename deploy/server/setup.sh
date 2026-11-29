@@ -101,7 +101,7 @@ else
   SERVICE_KEY="$(jwt_sign "{\"role\":\"service_role\",\"iss\":\"supabase\",\"iat\":$IAT,\"exp\":$EXP}" "$JWT_SECRET")"
 
   cat >.env <<EOF
-COMPOSE_FILE=docker-compose.yml
+COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml
 
 # ---- 密钥 ----
 POSTGRES_PASSWORD=$PG_PASSWORD
@@ -156,6 +156,10 @@ MAILER_URLPATHS_CONFIRMATION="/auth/v1/verify"
 MAILER_URLPATHS_INVITE="/auth/v1/verify"
 MAILER_URLPATHS_RECOVERY="/auth/v1/verify"
 MAILER_URLPATHS_EMAIL_CHANGE="/auth/v1/verify"
+# GoTrue 发信（更换邮箱验证码）：需填真实 SMTP，否则验证码邮件发不出
+# 163 邮箱示例：SMTP_HOST=smtp.163.com SMTP_PORT=465
+#              SMTP_USER=<完整邮箱> SMTP_PASS=<客户端授权码>
+#              邮箱模板与验证码有效期写在 docker-compose.override.yml 的 auth.environment
 SMTP_ADMIN_EMAIL=admin@example.com
 SMTP_HOST=
 SMTP_PORT=
@@ -191,6 +195,16 @@ EOF
 fi
 
 # ---------- 4. 启动核心六服务 ----------
+# .env 的 COMPOSE_FILE 引用了 override（邮件模板 / Edge Functions 额外变量），缺文件会启动失败
+[ -f docker-compose.override.yml ] || { echo "services: {}" >docker-compose.override.yml; echo "==> 已创建空 override 占位"; }
+# GoTrue 只接受 URL 形式的邮件模板，由 override 里的 templates-server(caddy) 提供该目录
+mkdir -p volumes/templates
+SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -d "$SRC_DIR/templates" ]; then
+  cp "$SRC_DIR/templates/"*.html volumes/templates/ 2>/dev/null || true
+  sed -i 's/\r$//' volumes/templates/*.html 2>/dev/null || true
+  echo "==> 已同步邮件模板到 volumes/templates"
+fi
 echo "==> 拉取镜像并启动核心服务（首次需几分钟）..."
 docker compose pull studio api-gw auth rest db meta
 docker compose up -d studio api-gw auth rest db meta

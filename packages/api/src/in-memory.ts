@@ -12,6 +12,8 @@ import { fromBase64, toBase64 } from '@family-wealth/crypto';
 import type {
   AuthClient,
   AuthResult,
+  EmailBindingResult,
+  EmailCodeResult,
   HuaweiBindEmailInput,
   HuaweiSignInInput,
   HuaweiSignInResult,
@@ -40,6 +42,7 @@ const PHONE_CODE_TTL_MS = 5 * 60 * 1000; // 5 分钟
 const PBKDF2_ITER = 100_000;
 const encoder = new TextEncoder();
 const PHONE_PATTERN = /^1[3-9]\d{9}$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** 计算密码哈希（与 @family-wealth/crypto 的 deriveUMK 一致） */
 function hashPassword(password: string, salt: Uint8Array): Uint8Array {
@@ -59,6 +62,8 @@ export class InMemoryAuthClient implements AuthClient {
   private huaweiByOpenId = new Map<string, string>();
   private pendingHuawei = new Map<string, PendingHuawei>(); // userId -> 待设置密码
   private phoneCodes = new Map<string, { code: string; expiresAt: number }>();
+  /** 邮箱绑定验证码：key = `<userId>:<新邮箱>` */
+  private emailCodes = new Map<string, { code: string; expiresAt: number }>();
   private listeners = new Set<(s: Session | null) => void>();
   private currentSession: Session | null = null;
 
@@ -244,6 +249,60 @@ export class InMemoryAuthClient implements AuthClient {
     }
     this.phoneCodes.delete(phone);
     return { ok: true, data: { phone } };
+  }
+
+  async sendEmailBindingCode(email: string): Promise<AuthResult<EmailCodeResult>> {
+    const normalized = email.trim().toLowerCase();
+    if (!EMAIL_PATTERN.test(normalized)) {
+      return { ok: false, error: { code: 'UNKNOWN', message: '请输入正确的邮箱地址' } };
+    }
+    if (!this.currentSession) {
+      return { ok: false, error: { code: 'UNKNOWN', message: '请先登录后再绑定邮箱' } };
+    }
+    if (normalized === this.currentSession.email) {
+      return { ok: false, error: { code: 'UNKNOWN', message: '新邮箱与当前邮箱相同' } };
+    }
+    if (this.users.has(normalized)) {
+      return { ok: false, error: { code: 'USER_EXISTS', message: '该邮箱已注册' } };
+    }
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    this.emailCodes.set(`${this.currentSession.userId}:${normalized}`, {
+      code,
+      expiresAt: Date.now() + PHONE_CODE_TTL_MS,
+    });
+    // 本地兜底实现没有邮件网关，回显验证码供联调
+    return { ok: true, data: { devCode: code } };
+  }
+
+  async confirmEmailBinding(
+    email: string,
+    code: string,
+  ): Promise<AuthResult<EmailBindingResult>> {
+    const normalized = email.trim().toLowerCase();
+    if (!this.currentSession) {
+      return { ok: false, error: { code: 'UNKNOWN', message: '请先登录后再绑定邮箱' } };
+    }
+    const key = `${this.currentSession.userId}:${normalized}`;
+    const entry = this.emailCodes.get(key);
+    if (!entry || entry.expiresAt < Date.now() || entry.code !== code) {
+      return { ok: false, error: { code: 'UNKNOWN', message: '验证码错误或已过期' } };
+    }
+    const user = this.usersById.get(this.currentSession.userId);
+    if (!user) {
+      return { ok: false, error: { code: 'UNKNOWN', message: '账号不存在或已注销' } };
+    }
+    if (this.users.has(normalized)) {
+      return { ok: false, error: { code: 'USER_EXISTS', message: '该邮箱已注册' } };
+    }
+    this.emailCodes.delete(key);
+    this.users.delete(user.email);
+    user.email = normalized;
+    this.users.set(normalized, user);
+    // 同步已签发会话里的邮箱，后续 getSession / 刷新得到的都是新邮箱
+    for (const session of this.sessions.values()) {
+      if (session.userId === user.id) session.email = normalized;
+    }
+    return { ok: true, data: { email: normalized } };
   }
 
   async deleteAccount(): Promise<AuthResult<null>> {

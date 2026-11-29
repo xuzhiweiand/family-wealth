@@ -1,10 +1,12 @@
 ﻿/**
  * 我的
  *
- * 对照 v0.6.0 高保真单页「v0.6.0-profile.html」复刻：
+ * 对照 v0.7.0 高保真单页「v0.7.0-profile.html」复刻：
  *   账号头 → 账号 / 安全与隐私 / 功能 / 关于 分组卡片 → 退出登录
  *
- * 保留原有业务：绑定手机号弹层、注销账号、当前家庭跳转、端到端加密状态、
+ * v0.7.0：账号组首行由「绑定手机号」改为「绑定邮箱」（脱敏展示 + 邮箱验证码弹层）。
+ *
+ * 保留原有业务：注销账号、当前家庭跳转、端到端加密状态、
  * 生物识别 / 异动提醒 / 金额默认隐藏本机偏好、盘点提醒 / 本地备份 /
  * 导出报表 / 帮助反馈、退出登录。
  *
@@ -13,10 +15,11 @@
 
 import { COLORS, SHADOW } from '../../theme';
 import { SERIF_CN_TEXT } from '../../typography';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import {
   Alert, ScrollView, TouchableOpacity, View,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useAppNavigation } from '../../lib/navigation';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,10 +29,10 @@ import { useAuthStore } from '../../stores/auth-store';
 import { useAssetStore } from '../../stores/asset-store';
 import { useFamilyStore, useMyFamilyRole } from '../../stores/family-store';
 import { OfflineBanner } from '../../components/OfflineBanner';
-import { PhoneBindingSheet } from '../../components/PhoneBindingSheet';
+import { EmailBindingSheet } from '../../components/EmailBindingSheet';
 import { exportAssetsCsv } from '../../services/export';
-import { getPhone } from '../../services/secure-storage';
-import { maskPhone } from '../../services/phone';
+import { maskEmail } from '../../services/email';
+import { reminderService } from '../../services/reminder-service';
 
 type IconGlyph = React.ReactNode;
 
@@ -104,10 +107,10 @@ const HOME: IconGlyph = (
     <Path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10" />
   </>
 );
-const PHONE: IconGlyph = (
+const EMAIL: IconGlyph = (
   <>
-    <Path d="M7 2h10a2.5 2.5 0 0 1 2.5 2.5v15A2.5 2.5 0 0 1 17 22H7a2.5 2.5 0 0 1-2.5-2.5v-15A2.5 2.5 0 0 1 7 2Z" />
-    <Path d="M11 18.5h2" />
+    <Path d="M2 6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z" />
+    <Path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
   </>
 );
 const TRASH: IconGlyph = (
@@ -125,6 +128,7 @@ export default function MeScreen() {
   const user = useAuthStore((s) => s.user);
   const signOut = useAuthStore((s) => s.signOut);
   const deleteAccount = useAuthStore((s) => s.deleteAccount);
+  const updateEmail = useAuthStore((s) => s.updateEmail);
   const assets = useAssetStore((s) => s.assets);
 
   const family = useFamilyStore((s) => s.family);
@@ -136,13 +140,27 @@ export default function MeScreen() {
   const [biometric, setBiometric] = useState(false);
   const [notify, setNotify] = useState(true);
   const [exporting, setExporting] = useState(false);
-  const [phone, setPhone] = useState<string | null>(null);
-  const [phoneSheet, setPhoneSheet] = useState(false);
+  const [emailSheet, setEmailSheet] = useState(false);
+  // 盘点提醒启用的提醒日数量（回到本页时刷新，与「盘点提醒」页保持一致）
+  const [reminderCount, setReminderCount] = useState(0);
 
   useEffect(() => {
     refresh();
-    void getPhone().then(setPhone);
   }, [refresh]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      void (async () => {
+        await reminderService.init();
+        const s = reminderService.getSettings();
+        if (active) setReminderCount(s?.enabled ? s.dates.length : 0);
+      })();
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
 
   // 导出遵循可见性口径（P0-3 验收 2）：与资产列表同一份 filterVisibleAssets，
   // 他人的私有资产不会进入导出文件
@@ -156,7 +174,7 @@ export default function MeScreen() {
     [assets, user?.id, role],
   );
 
-  const version = '0.6.0';
+  const version = '0.7.0';
 
   const handleExport = async () => {
     if (exporting) return;
@@ -254,12 +272,12 @@ export default function MeScreen() {
         <SectionLabel>账号</SectionLabel>
         <Group>
           <Row
-            glyph={PHONE} glyphColor={COLORS.inkSoft} glyphBg={CHIP_INK}
-            label="绑定手机号"
-            value={phone ? maskPhone(phone) : '去绑定'}
-            {...(phone ? {} : { valueColor: COLORS.inkSoft })}
+            glyph={EMAIL} glyphColor={COLORS.inkSoft} glyphBg={CHIP_INK}
+            label="绑定邮箱"
+            value={user?.email ? maskEmail(user.email) : '去绑定'}
+            {...(user?.email ? {} : { valueColor: COLORS.inkSoft })}
             chevron
-            onPress={() => setPhoneSheet(true)}
+            onPress={() => setEmailSheet(true)}
           />
           <Row
             glyph={HOME} glyphColor={COLORS.inkSoft} glyphBg={CHIP_INK}
@@ -320,6 +338,7 @@ export default function MeScreen() {
           <Row
             glyph={CALENDAR} glyphColor={COLORS.inkSoft} glyphBg={CHIP_INK}
             label="盘点提醒"
+            value={reminderCount > 0 ? `${reminderCount} 个提醒日` : '未开启'}
             chevron
             onPress={() => navigation.navigate('ReminderSettings')}
           />
@@ -366,11 +385,11 @@ export default function MeScreen() {
         </TouchableOpacity>
       </ScrollView>
 
-      <PhoneBindingSheet
-        visible={phoneSheet}
-        currentPhone={phone}
-        onClose={() => setPhoneSheet(false)}
-        onSaved={setPhone}
+      <EmailBindingSheet
+        visible={emailSheet}
+        currentEmail={user?.email ?? null}
+        onClose={() => setEmailSheet(false)}
+        onSaved={updateEmail}
       />
     </View>
   );
