@@ -17,7 +17,6 @@ import { useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
-  Linking,
   Platform,
   ScrollView,
   StatusBar,
@@ -39,7 +38,7 @@ import Svg, {
 } from 'react-native-svg';
 import { Spinner, Text, XStack, YStack } from 'tamagui';
 import { useAuthStore } from '../stores/auth-store';
-import { PRIVACY_POLICY_URL, USER_AGREEMENT_URL } from '../services/privacy-consent';
+import { useLegalStore } from '../stores/legal-store';
 import {
   isHuaweiAccountAvailable,
   requestHuaweiAuthorization,
@@ -316,14 +315,16 @@ export default function LoginScreen() {
                   我已阅读并同意
                   <Text
                     color={COLORS.goldDeep}
-                    onPress={() => void Linking.openURL(USER_AGREEMENT_URL)}
+                    accessibilityRole="link"
+                    onPress={() => useLegalStore.getState().open('agreement')}
                   >
                     《用户协议》
                   </Text>
                   与
                   <Text
                     color={COLORS.goldDeep}
-                    onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+                    accessibilityRole="link"
+                    onPress={() => useLegalStore.getState().open('privacy')}
                   >
                     《隐私政策》
                   </Text>

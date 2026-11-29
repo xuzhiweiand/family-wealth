@@ -7,9 +7,10 @@
 
 import { COLORS } from '../theme';
 import { FONT, SERIF_CN_TEXT } from '../typography';
-import { Modal, View, TouchableOpacity, Linking, BackHandler, StyleSheet } from 'react-native';
+import { Modal, View, TouchableOpacity, BackHandler, StyleSheet } from 'react-native';
 import { Text, YStack } from 'tamagui';
-import { PRIVACY_POLICY_URL, USER_AGREEMENT_URL, savePrivacyConsent } from '../services/privacy-consent';
+import { savePrivacyConsent } from '../services/privacy-consent';
+import { useLegalStore } from '../stores/legal-store';
 
 interface Props {
   visible: boolean;
@@ -18,10 +19,10 @@ interface Props {
 
 export function PrivacyConsentDialog({ visible, onAgree }: Props) {
   const openPolicy = () => {
-    void Linking.openURL(PRIVACY_POLICY_URL);
+    useLegalStore.getState().open('privacy');
   };
   const openAgreement = () => {
-    void Linking.openURL(USER_AGREEMENT_URL);
+    useLegalStore.getState().open('agreement');
   };
 
   const handleDisagree = () => {

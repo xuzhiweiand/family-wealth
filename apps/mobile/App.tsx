@@ -23,6 +23,7 @@ import { useAuthStore } from './src/stores/auth-store';
 import { useFamilyStore } from './src/stores/family-store';
 import { hasConsentedPrivacy } from './src/services/privacy-consent';
 import { PrivacyConsentDialog } from './src/components/PrivacyConsentDialog';
+import { LegalDocumentSheet } from './src/components/LegalDocumentSheet';
 import { navigationRef } from './src/lib/navigation';
 import type { RootStackParamList, MainTabParamList } from './src/lib/navigation';
 import { reminderService } from './src/services/reminder-service';
@@ -181,6 +182,8 @@ export default function App() {
           // 检查中 / hydrate 进行中：与启动屏同色的纸感底，避免色差跳变
           <View style={{ flex: 1, backgroundColor: '#F7F5EF' }} />
         )}
+        {/* 合规：用户协议 / 隐私政策在应用内阅读，任何分支下都可唤起 */}
+        <LegalDocumentSheet />
       </SafeAreaProvider>
     </TamaguiProvider>
   );
