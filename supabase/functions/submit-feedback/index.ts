@@ -13,6 +13,7 @@
  */
 
 import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts';
+import { base64Encode } from 'https://deno.land/x/denomailer@1.6.0/config/mail/encoding.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -64,6 +65,17 @@ function isValidTicketId(id: string): boolean {
  */
 function buildSubject(ticketId: string): string {
   return `家资反馈${ticketId}`;
+}
+
+/**
+ * 正文改用 base64 编码（替代 denomailer 默认的 quoted-printable 小写 hex）。
+ * 163 等邮箱对 quoted-printable 小写 hex 兼容性差，会导致中文乱码；
+ * base64 无此问题，且与 GoTrue 邮件（Go 标准库）行为一致。
+ */
+function toBase64Body(text: string): string {
+  const b64 = base64Encode(new TextEncoder().encode(text));
+  // RFC 2045：base64 每行不超过 76 字符
+  return b64.replace(/(.{76})/g, '$1\r\n');
 }
 
 Deno.serve(async (req: Request) => {
@@ -145,8 +157,20 @@ Deno.serve(async (req: Request) => {
       from: smtpUser,
       to,
       subject: buildSubject(ticketId),
-      content: 'auto',
-      html,
+      // 通过 mimeContent 直接提供 base64 编码的正文，
+      // 不再传 content/html，避免 denomailer 默认的 quoted-printable 小写 hex 编码
+      mimeContent: [
+        {
+          mimeType: 'text/plain; charset="utf-8"',
+          content: toBase64Body(lines.join('\n')),
+          transferEncoding: 'base64',
+        },
+        {
+          mimeType: 'text/html; charset="utf-8"',
+          content: toBase64Body(html),
+          transferEncoding: 'base64',
+        },
+      ],
     });
     await client.close();
   } catch (err) {
