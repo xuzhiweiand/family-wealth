@@ -65,7 +65,16 @@ export function buildUpdateRows(
   });
 }
 
-/** 按资产类型分组；空组不返回，组内保持入参顺序 */
+/** 组内排序：最近更新在前；从未更新（lastDate=null）排在末尾，其次按名称稳定 */
+function compareByLastDateDesc(a: UpdateRow, b: UpdateRow): number {
+  if (a.lastDate === null && b.lastDate === null) return a.asset.name.localeCompare(b.asset.name, 'zh');
+  if (a.lastDate === null) return 1;
+  if (b.lastDate === null) return -1;
+  if (a.lastDate !== b.lastDate) return a.lastDate < b.lastDate ? 1 : -1;
+  return a.asset.name.localeCompare(b.asset.name, 'zh');
+}
+
+/** 按资产类型分组；空组不返回，组内按最近更新时间降序（最近在前，未更新垫底） */
 export function groupUpdateRows(rows: readonly UpdateRow[]): UpdateGroup[] {
   const byType = new Map<AssetType, UpdateRow[]>();
   for (const row of rows) {
@@ -77,9 +86,32 @@ export function groupUpdateRows(rows: readonly UpdateRow[]): UpdateGroup[] {
   for (const type of TYPE_ORDER) {
     const list = byType.get(type);
     if (list === undefined || list.length === 0) continue;
-    out.push({ type, label: ASSET_TYPE_LABELS[type], color: ASSET_TYPE_COLORS[type], rows: list });
+    const sorted = [...list].sort(compareByLastDateDesc);
+    out.push({ type, label: ASSET_TYPE_LABELS[type], color: ASSET_TYPE_COLORS[type], rows: sorted });
   }
   return out;
+}
+
+/**
+ * 上次更新时间的简短展示：
+ * - 今天 → '今天'；昨天 → '昨天'
+ * - 今年其他日期 → 'MM-DD'（如 '11-05'）
+ * - 非今年 → 'YYYY-MM-DD'
+ * - null（从未更新）→ '未更新'
+ */
+export function formatLastDate(lastDate: string | null, ref: Date = new Date()): string {
+  if (lastDate === null) return '未更新';
+  const refY = ref.getFullYear();
+  const refM = ref.getMonth() + 1;
+  const refD = ref.getDate();
+  const todayKey = `${refY}-${String(refM).padStart(2, '0')}-${String(refD).padStart(2, '0')}`;
+  if (lastDate === todayKey) return '今天';
+  const yesterday = new Date(refY, refM - 1, refD - 1);
+  const yesterdayKey = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+  if (lastDate === yesterdayKey) return '昨天';
+  const year = Number(lastDate.slice(0, 4));
+  if (year === refY) return lastDate.slice(5);
+  return lastDate;
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { Asset, AssetSnapshot, AssetType, Visibility } from '@family-wealth/shared-types';
-import { buildUpdateRows, groupUpdateRows, previewUpdateTotals } from '../lib/update-center';
+import { buildUpdateRows, formatLastDate, groupUpdateRows, previewUpdateTotals } from '../lib/update-center';
 
 const USER = 'user-1';
 // 固定 ref = 2026-11-15，避免依赖运行日期
@@ -88,17 +88,67 @@ describe('groupUpdateRows', () => {
     expect(groups[2]!.label).toBe('债务');
   });
 
-  it('组内保持入参顺序', () => {
+  it('组内按最近更新时间降序，最近更新在前', () => {
     const assets = [
       makeAsset({ id: 'b1', name: '招行' }),
       makeAsset({ id: 'b2', name: '工行' }),
+      makeAsset({ id: 'b3', name: '建行' }),
     ];
-    const groups = groupUpdateRows(buildUpdateRows(assets, [], REF));
-    expect(groups[0]!.rows.map((r) => r.asset.name)).toEqual(['招行', '工行']);
+    const snapshots = [
+      makeSnapshot('b1', '2026-10-01T12:00:00.000Z'),
+      makeSnapshot('b2', '2026-11-10T12:00:00.000Z'),
+      makeSnapshot('b3', '2026-11-01T12:00:00.000Z'),
+    ];
+    const groups = groupUpdateRows(buildUpdateRows(assets, snapshots, REF));
+    expect(groups[0]!.rows.map((r) => r.asset.name)).toEqual(['工行', '建行', '招行']);
+  });
+
+  it('从未更新（lastDate=null）排在组内末尾', () => {
+    const assets = [
+      makeAsset({ id: 'b1', name: '招行' }),
+      makeAsset({ id: 'b2', name: '工行' }),
+      makeAsset({ id: 'b3', name: '建行' }),
+    ];
+    const snapshots = [makeSnapshot('b2', '2026-11-10T12:00:00.000Z')];
+    const groups = groupUpdateRows(buildUpdateRows(assets, snapshots, REF));
+    const names = groups[0]!.rows.map((r) => r.asset.name);
+    expect(names[0]).toBe('工行');
+    // b1/b3 均无快照，垫底的两个按名称 localeCompare 稳定
+    expect(groups[0]!.rows[1]!.lastDate).toBeNull();
+    expect(groups[0]!.rows[2]!.lastDate).toBeNull();
   });
 
   it('空输入返回空数组', () => {
     expect(groupUpdateRows([])).toEqual([]);
+  });
+});
+
+describe('formatLastDate', () => {
+  it('null 返回「未更新」', () => {
+    expect(formatLastDate(null, REF)).toBe('未更新');
+  });
+
+  it('今天返回「今天」', () => {
+    expect(formatLastDate('2026-11-15', REF)).toBe('今天');
+  });
+
+  it('昨天返回「昨天」', () => {
+    expect(formatLastDate('2026-11-14', REF)).toBe('昨天');
+  });
+
+  it('今年其他日期返回 MM-DD', () => {
+    expect(formatLastDate('2026-11-05', REF)).toBe('11-05');
+    expect(formatLastDate('2026-01-01', REF)).toBe('01-01');
+  });
+
+  it('非今年返回完整 YYYY-MM-DD', () => {
+    expect(formatLastDate('2025-12-31', REF)).toBe('2025-12-31');
+    expect(formatLastDate('2027-01-01', REF)).toBe('2027-01-01');
+  });
+
+  it('跨月/跨年的昨天仍正确识别', () => {
+    expect(formatLastDate('2026-10-31', new Date(2026, 10, 1, 12))).toBe('昨天');
+    expect(formatLastDate('2025-12-31', new Date(2026, 0, 1, 12))).toBe('昨天');
   });
 });
 

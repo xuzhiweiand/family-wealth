@@ -1,13 +1,14 @@
 /**
- * 更新中心（v0.6.0）
+ * 更新中心（v0.6.0 复刻 / v0.7.1 排序与时间）
  *
  * 底部 Tab 中间入口：一屏集中更新所有资产与债务。对照 v0.6.0 高保真单页
  * 「v0.6.0-update.html」复刻：页头 → 预估 hero → 筛选胶囊 → 分组输入卡
  * → 保存并同步。
  *
- * 业务逻辑不变：
- * - 每行默认展示「上期金额」（最新快照金额，无快照回落 currentAmount）；
- *   快照日期只用于「本月是否已更新」判断，不再单独展示
+ * 业务逻辑：
+ * - 每行默认展示「上期金额」（最新快照金额，无快照回落 currentAmount），
+ *   并附简短格式的「上次更新时间」（今天/昨天/MM-DD/YYYY-MM-DD/未更新）
+ * - 组内按最近更新时间降序排列（最近在前，从未更新垫底），分组结构不变
  * - 单条：行内输入金额后点行内的「保存」，立即写一条今天的新快照
  * - 底部「保存并同步」批量提交本页所有已填写且未保存的行
  * - 顶栏「＋ 录入」：新增资产（无资产/新增类别时必须走录入，更新页只能改已有资产）
@@ -34,7 +35,7 @@ import { useMyFamilyRole } from '../stores/family-store';
 import { GradientCard } from '../components/GradientCard';
 import { ASSET_TYPE_LABELS } from '../lib/asset-meta';
 import {
-  buildUpdateRows, groupUpdateRows, previewUpdateTotals,
+  buildUpdateRows, formatLastDate, groupUpdateRows, previewUpdateTotals,
   type UpdateGroup, type UpdateRow,
 } from '../lib/update-center';
 import { dateToNoonIso, parseYuanToCents, todayDate } from './AssetNewScreen';
@@ -217,6 +218,9 @@ export default function UpdateCenterScreen() {
                     <XStack alignItems="center" space={6} marginTop={2} flexWrap="wrap">
                       <Text fontSize={10} color={COLORS.faint} style={MONEY_TEXT} numberOfLines={1}>
                         上期 {rowAmountText(row.lastAmount, debt)}
+                      </Text>
+                      <Text fontSize={10} color={COLORS.faint} numberOfLines={1}>
+                        · {formatLastDate(row.lastDate)}
                       </Text>
                       {saved ? (
                         <Text fontSize={10} color={COLORS.inkSoft}>· 已更新</Text>
