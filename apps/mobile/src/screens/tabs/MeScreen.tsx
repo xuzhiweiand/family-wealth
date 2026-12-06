@@ -174,7 +174,7 @@ export default function MeScreen() {
     [assets, user?.id, role],
   );
 
-  const version = '0.7.1';
+  const version = '0.7.2';
 
   const handleExport = async () => {
     if (exporting) return;

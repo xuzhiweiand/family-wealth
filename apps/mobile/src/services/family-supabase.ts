@@ -185,7 +185,8 @@ function mapJoinError(message: string): JoinFailure | null {
   }
 }
 
-class SupabaseFamilyGateway {
+/** 导出以便单测用假 client 复刻领取链路（生产由下方单例使用） */
+export class SupabaseFamilyGateway {
   constructor(private readonly client: SupabaseClient) {}
 
   // ---------- 查询 ----------
@@ -290,7 +291,11 @@ class SupabaseFamilyGateway {
       now,
     });
 
+    // ⚠️ 必须显式写入 id：wrapped_fdk 的 HKDF info 与 AAD 都绑定了 inviteId，
+    // 若让数据库用 gen_random_uuid() 另生成一个 id，领取方拿到的 invite_id
+    // 与加密时用的不一致，GCM 解封必然失败（表现为「邀请码不正确」）。
     const { error } = await this.client.from('invites').insert({
+      id: inviteId,
       family_id: input.familyId,
       code_hash: out.invite.codeHash,
       salt: out.invite.salt,

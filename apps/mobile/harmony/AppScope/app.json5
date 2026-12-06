@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "com.familywealth.app",
     "vendor": "familywealth",
-    "versionCode": 1000010,
-    "versionName": "0.7.1",
+    "versionCode": 1000011,
+    "versionName": "0.7.2",
     "icon": "$media:app_icon_fw",
     "label": "$string:app_name"
   }
