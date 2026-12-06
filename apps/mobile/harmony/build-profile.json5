@@ -5,13 +5,26 @@
         "name": "default",
         "type": "HarmonyOS",
         "material": {
-          "certpath": "C:\\Users\\xuzhiweiand\\.ohos\\config\\default_harmony_EqLC-xlhEfrZp6_QiGDpdKObQKrMKhPIiAO9JbrQtK0=.cer",
+          "certpath": "C:/Users/xuzhiweiand/.ohos/config/default_harmony_EqLC-xlhEfrZp6_QiGDpdKObQKrMKhPIiAO9JbrQtK0=.cer",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001BEDEDDB2F04C3AC569E89BA88716DC3A10BF23DD0981DB5D3E19D999844F2D953405CB2EEDBCD36",
-          "profile": "C:\\Users\\xuzhiweiand\\.ohos\\config\\default_harmony_EqLC-xlhEfrZp6_QiGDpdKObQKrMKhPIiAO9JbrQtK0=.p7b",
+          "keyPassword": "0000001BDD4C118140D3F366C225DDE5D60729951EA7A387E3DA5752CC9EC0911C3260126B3B78D77A6912",
+          "profile": "C:/Users/xuzhiweiand/.ohos/config/default_harmony_EqLC-xlhEfrZp6_QiGDpdKObQKrMKhPIiAO9JbrQtK0=.p7b",
           "signAlg": "SHA256withECDSA",
-          "storeFile": "C:\\Users\\xuzhiweiand\\.ohos\\config\\default_harmony_EqLC-xlhEfrZp6_QiGDpdKObQKrMKhPIiAO9JbrQtK0=.p12",
-          "storePassword": "0000001B7C59E05872C18ADF7130FC2B560DD3643A666415EB92F8D0C0F15FF42CA7EB3999E692CF0A79F5"
+          "storeFile": "C:/Users/xuzhiweiand/.ohos/config/default_harmony_EqLC-xlhEfrZp6_QiGDpdKObQKrMKhPIiAO9JbrQtK0=.p12",
+          "storePassword": "0000001B783A34955B51B8CC3CF895779143DFB35B687D918339915FFEC65004A45F8F5669A44B85D2B2FE"
+        }
+      },
+      {
+        "name": "release",
+        "type": "HarmonyOS",
+        "material": {
+          "storeFile": "C:/dev/family-wealth/fw/apps/mobile/harmony/signature/familywealth-release.p12",
+          "storePassword": "000000184FB859C78554A0DF43746A896F10620CE68140E6BC4983D1F027B7424B34B6D4B5FD85AC",
+          "keyAlias": "release",
+          "keyPassword": "00000018D686DA87067823D6129D5D6EBD399BEE65A519714C4367FE0EE03EC0C310A0657D4E7231",
+          "signAlg": "SHA256withECDSA",
+          "profile": "C:/dev/family-wealth/fw/apps/mobile/harmony/signature/familywealth-releaseRelease.p7b",
+          "certpath": "C:/dev/family-wealth/fw/apps/mobile/harmony/signature/familywealth-release.cer"
         }
       }
     ],
@@ -19,6 +32,19 @@
       {
         "name": "default",
         "signingConfig": "default",
+        "compatibleSdkVersion": "26.0.0",
+        "targetSdkVersion": "26.0.0",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      },
+      {
+        "name": "release",
+        "signingConfig": "release",
         "compatibleSdkVersion": "26.0.0",
         "targetSdkVersion": "26.0.0",
         "runtimeOS": "HarmonyOS",
@@ -47,7 +73,8 @@
         {
           "name": "default",
           "applyToProducts": [
-            "default"
+            "default",
+            "release"
           ]
         }
       ]

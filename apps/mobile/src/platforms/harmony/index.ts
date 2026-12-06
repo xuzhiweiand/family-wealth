@@ -91,7 +91,7 @@ export const isIOS = Platform.OS === 'ios';
 export const HarmonyConfig = {
   useNativeOCR: true,
   useNativeKeychain: true,
-  version: '0.7.2',
+  version: '0.7.3',
 };
 
 export {
