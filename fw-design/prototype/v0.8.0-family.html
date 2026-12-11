@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家资 v0.8.0 · 家庭共享「成员资产概览」</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+  :root{
+    --ink:#0B3D2E; --ink-deep:#072A1F; --ink-soft:#14533F;
+    --gold:#C6A15B; --gold-light:#E9DCC0; --gold-deep:#A8853F;
+    --bg:#F7F5EF; --surface:#FFFFFF; --surface-warm:#FBFAF6;
+    --hairline:#E7E3D8; --divider:#F0EDE4;
+    --text:#1C2B26; --sub:#75807A; --faint:#A8B0AA;
+    --danger:#B4453C; --success:#0F7B5C;
+  }
+  * { font-family:-apple-system,'PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif; }
+  .num { font-variant-numeric:tabular-nums; font-feature-settings:"tnum"; }
+  body {
+    min-height:100vh;
+    background:
+      radial-gradient(1100px 640px at 18% -12%, rgba(198,161,91,.09), transparent 60%),
+      radial-gradient(820px 560px at 112% 112%, rgba(11,61,46,.4), transparent 55%),
+      #101614;
+    display:flex; align-items:center; justify-content:center; padding:56px 20px;
+  }
+  .caption { position:fixed; left:0; right:0; bottom:22px; text-align:center;
+    font-family:'Songti SC','STSong',serif; font-size:11px; letter-spacing:5px;
+    color:rgba(233,220,192,.32); pointer-events:none; }
+  .phone { width:393px; height:852px; border-radius:46px; overflow:hidden; position:relative;
+    background:var(--bg);
+    box-shadow:0 40px 80px -24px rgba(0,0,0,.65), 0 0 0 11px #1B2420, 0 0 0 13px #2E3A34,
+               0 0 90px -30px rgba(198,161,91,.25); }
+  .notch { height:30px; width:110px; background:#1B2420; border-radius:0 0 18px 18px;
+    position:absolute; top:0; left:50%; transform:translateX(-50%); z-index:50; }
+  .status-bar { height:50px; padding-top:12px; }
+  .page { height:calc(852px - 50px); overflow-y:auto; position:relative; }
+  .page::-webkit-scrollbar { width:0; }
+  .paper {
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(700px 420px at 85% -8%, rgba(198,161,91,.08), transparent 60%),
+      radial-gradient(520px 380px at -12% 30%, rgba(11,61,46,.05), transparent 55%);
+  }
+  .hero-ink {
+    background:
+      radial-gradient(360px 240px at 88% -12%, rgba(198,161,91,.24), transparent 62%),
+      radial-gradient(300px 300px at -12% 108%, rgba(20,83,63,.92), transparent 60%),
+      linear-gradient(160deg,#0E4634 0%,var(--ink) 46%,var(--ink-deep) 100%);
+    box-shadow:0 18px 40px -18px rgba(7,42,31,.5); position:relative; overflow:hidden;
+  }
+  .hero-ink::before { content:""; position:absolute; width:230px; height:230px; border-radius:50%;
+    border:1px solid rgba(233,220,192,.16); top:-96px; right:-74px; }
+  .hero-ink::after { content:""; position:absolute; width:156px; height:156px; border-radius:50%;
+    border:1px solid rgba(233,220,192,.1); top:-44px; right:-22px; }
+  .card { background:var(--surface); border:1px solid #ECE8DD; border-radius:20px;
+    box-shadow:0 2px 10px rgba(28,43,38,.05); }
+  .row { display:flex; align-items:center; gap:12px; padding:13px 0; border-bottom:1px solid var(--divider); }
+  .row:last-child { border-bottom:0; }
+  .avatar { width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:600; flex:none; }
+  .switch { width:44px; height:26px; border-radius:999px; background:#D8D3C6; position:relative;
+    transition:background .2s ease; flex:none; }
+  .switch.on { background:var(--ink); }
+  .switch::after { content:""; position:absolute; width:20px; height:20px; border-radius:50%; background:#fff;
+    top:3px; left:3px; transition:left .2s cubic-bezier(.3,.7,.3,1); box-shadow:0 1px 3px rgba(0,0,0,.18); }
+  .switch.on::after { left:21px; }
+  .tag { font-size:9px; padding:2px 6px; border-radius:999px; letter-spacing:.3px; }
+  .tag-owner { background:rgba(233,220,192,.9); color:var(--ink-deep); }
+  .tag-member { background:var(--surface-warm); color:var(--faint); border:1px solid var(--hairline); }
+  .btn-ghost { border:1px solid rgba(11,61,46,.22); color:var(--ink); border-radius:16px; }
+  .btn-ink { background:var(--ink); color:#F7F3E8; border-radius:16px;
+    box-shadow:0 10px 22px -10px rgba(11,61,46,.5); }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(14px);} to{opacity:1;transform:translateY(0);} }
+  .fu { opacity:0; animation:fadeUp .5s cubic-bezier(.2,.7,.2,1) forwards; }
+</style>
+</head>
+<body x-data="{ defaultShared: true }">
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="status-bar flex items-center justify-between px-6 text-[12px] font-semibold" style="color:var(--text)">
+      <span class="num">9:41</span>
+      <span class="flex items-center gap-1.5"><span>●●●</span><span>WiFi</span><span class="num">100%</span></span>
+    </div>
+
+    <div class="page paper">
+      <div class="px-5 pt-1 pb-2 flex items-center justify-between">
+        <button class="text-[13px]" style="color:var(--sub)">‹ 返回</button>
+        <span class="text-[15px] font-semibold" style="color:var(--text)">家庭共享</span>
+        <span class="w-10"></span>
+      </div>
+
+      <!-- hero -->
+      <div class="px-5 pt-2">
+        <div class="hero-ink rounded-[22px] px-5 py-5 text-[#F7F3E8] fu">
+          <div class="relative z-10">
+            <div class="flex items-center justify-between">
+              <p class="text-[15px] font-semibold tracking-wide">我的家庭</p>
+              <span class="text-[10px] px-2 py-1 rounded-full" style="background:rgba(233,220,192,.14);color:var(--gold-light)">4 位成员</span>
+            </div>
+            <p class="text-[11px] opacity-70 mt-3">家庭成员共享资产合计</p>
+            <p class="num text-[28px] font-semibold mt-1">¥ 3,333,200</p>
+            <p class="text-[10px] opacity-60 mt-2">仅统计成员主动共享的资产，私密资产不计入</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 成员列表 -->
+      <div class="px-5 pt-5 fu" style="animation-delay:.08s">
+        <div class="flex items-baseline justify-between mb-2">
+          <h2 class="text-[14px] font-semibold" style="color:var(--text)">成员资产概览</h2>
+          <span class="text-[10px]" style="color:var(--faint)">共享口径</span>
+        </div>
+        <div class="card px-4 py-1">
+          <div class="row">
+            <div class="avatar" style="background:rgba(11,61,46,.09);color:var(--ink)">徐</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[13px] font-medium" style="color:var(--text)">小徐</span>
+                <span class="tag tag-owner">户主</span>
+              </div>
+              <p class="text-[10px] mt-0.5" style="color:var(--faint)">3 项资产 · 最近 11-06</p>
+            </div>
+            <div class="text-right">
+              <p class="num text-[13px] font-semibold" style="color:var(--text)">3,088,800</p>
+              <p class="text-[10px]" style="color:var(--faint)">含家庭资产</p>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="avatar" style="background:rgba(198,161,91,.14);color:var(--gold-deep)">妈</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[13px] font-medium" style="color:var(--text)">妈妈</span>
+                <span class="tag tag-member">成员</span>
+              </div>
+              <p class="text-[10px] mt-0.5" style="color:var(--faint)">2 项资产 · 最近 11-06</p>
+            </div>
+            <div class="text-right">
+              <p class="num text-[13px] font-semibold" style="color:var(--text)">88,000</p>
+              <p class="text-[10px]" style="color:var(--faint)">已共享</p>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="avatar" style="background:rgba(198,161,91,.14);color:var(--gold-deep)">爸</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[13px] font-medium" style="color:var(--text)">爸爸</span>
+                <span class="tag tag-member">成员</span>
+              </div>
+              <p class="text-[10px] mt-0.5" style="color:var(--faint)">1 项资产 · 最近 11-03</p>
+            </div>
+            <div class="text-right">
+              <p class="num text-[13px] font-semibold" style="color:var(--text)">156,000</p>
+              <p class="text-[10px]" style="color:var(--faint)">已共享</p>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="avatar" style="background:var(--surface-warm);color:var(--faint);border:1px solid var(--hairline)">奶</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[13px] font-medium" style="color:var(--text)">奶奶</span>
+                <span class="tag tag-member">成员</span>
+              </div>
+              <p class="text-[10px] mt-0.5" style="color:var(--faint)">尚未共享资产</p>
+            </div>
+            <div class="text-right">
+              <p class="text-[12px]" style="color:var(--faint)">—</p>
+            </div>
+          </div>
+        </div>
+        <p class="text-[10px] mt-2 leading-relaxed" style="color:var(--faint)">
+          成员之间权限平等：每个人只能修改自己录入的资产，他人的资产为只读。
+        </p>
+      </div>
+
+      <!-- 设置 -->
+      <div class="px-5 pt-5 fu" style="animation-delay:.15s">
+        <h2 class="text-[14px] font-semibold mb-2" style="color:var(--text)">共享设置</h2>
+        <div class="card px-4">
+          <div class="row">
+            <div class="flex-1">
+              <p class="text-[13px]" style="color:var(--text)">新资产默认共享</p>
+              <p class="text-[10px] mt-0.5 leading-relaxed" style="color:var(--faint)">
+                开启后，新增资产时共享开关默认打开；只影响之后新建的资产
+              </p>
+            </div>
+            <button class="switch" :class="defaultShared && 'on'" @click="defaultShared = !defaultShared"></button>
+          </div>
+        </div>
+        <p class="text-[10px] mt-2" style="color:var(--faint)">每笔资产仍可单独调整共享状态</p>
+      </div>
+
+      <!-- 操作 -->
+      <div class="px-5 pt-6 pb-10 space-y-2.5">
+        <button class="btn-ink w-full py-3.5 text-[14px] font-semibold">邀请成员</button>
+        <button class="btn-ghost w-full py-3 text-[13px]">生成新的邀请码</button>
+      </div>
+    </div>
+  </div>
+  <div class="caption">家资 v0.8.0 · 成员资产概览 · 默认共享设置</div>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家资 v0.8.0 · 趋势「家庭 / 我的 / 成员」</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+  :root{
+    --ink:#0B3D2E; --ink-deep:#072A1F; --ink-soft:#14533F;
+    --gold:#C6A15B; --gold-light:#E9DCC0; --gold-deep:#A8853F;
+    --bg:#F7F5EF; --surface:#FFFFFF; --surface-warm:#FBFAF6;
+    --hairline:#E7E3D8; --divider:#F0EDE4;
+    --text:#1C2B26; --sub:#75807A; --faint:#A8B0AA;
+    --danger:#B4453C; --success:#0F7B5C;
+  }
+  *{font-family:-apple-system,'PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif;}
+  .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";}
+  body{min-height:100vh;background:radial-gradient(1100px 640px at 18% -12%,rgba(198,161,91,.09),transparent 60%),radial-gradient(820px 560px at 112% 112%,rgba(11,61,46,.4),transparent 55%),#101614;display:flex;align-items:center;justify-content:center;padding:56px 20px;}
+  .caption{position:fixed;left:0;right:0;bottom:22px;text-align:center;font-family:'Songti SC','STSong',serif;font-size:11px;letter-spacing:5px;color:rgba(233,220,192,.32);pointer-events:none;}
+  .phone{width:393px;height:852px;border-radius:46px;overflow:hidden;position:relative;background:var(--bg);box-shadow:0 40px 80px -24px rgba(0,0,0,.65),0 0 0 11px #1B2420,0 0 0 13px #2E3A34,0 0 90px -30px rgba(198,161,91,.25);}
+  .notch{height:30px;width:110px;background:#1B2420;border-radius:0 0 18px 18px;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:50;}
+  .status-bar{height:50px;padding-top:12px;}
+  .page{height:calc(852px - 50px);overflow-y:auto;position:relative;}
+  .page::-webkit-scrollbar{width:0;}
+  .paper{background-color:var(--bg);background-image:radial-gradient(700px 420px at 85% -8%,rgba(198,161,91,.08),transparent 60%),radial-gradient(520px 380px at -12% 30%,rgba(11,61,46,.05),transparent 55%);}
+  .hero-ink{background:radial-gradient(360px 240px at 88% -12%,rgba(198,161,91,.24),transparent 62%),radial-gradient(300px 300px at -12% 108%,rgba(20,83,63,.92),transparent 60%),linear-gradient(160deg,#0E4634 0%,var(--ink) 46%,var(--ink-deep) 100%);box-shadow:0 18px 40px -18px rgba(7,42,31,.5);position:relative;overflow:hidden;}
+  .hero-ink::before{content:"";position:absolute;width:230px;height:230px;border-radius:50%;border:1px solid rgba(233,220,192,.16);top:-96px;right:-74px;}
+  .hero-ink::after{content:"";position:absolute;width:156px;height:156px;border-radius:50%;border:1px solid rgba(233,220,192,.1);top:-44px;right:-22px;}
+  .card{background:var(--surface);border:1px solid #ECE8DD;border-radius:20px;box-shadow:0 2px 10px rgba(28,43,38,.05);}
+  .seg{background:var(--surface-warm);border:1px solid var(--hairline);border-radius:999px;padding:3px;display:flex;}
+  .seg button{flex:1;font-size:11px;padding:7px 0;border-radius:999px;color:var(--sub);transition:all .18s ease;white-space:nowrap;}
+  .seg button.on{background:var(--ink);color:#F7F3E8;font-weight:600;box-shadow:0 4px 10px -4px rgba(11,61,46,.4);}
+  .chip{border:1px solid var(--hairline);background:transparent;color:var(--faint);border-radius:999px;font-size:10px;padding:4px 9px;white-space:nowrap;}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#F7F3E8;}
+  .m-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--divider);}
+  .m-row:last-child{border-bottom:0;}
+  .tab-bar{background:rgba(251,250,246,.92);backdrop-filter:blur(14px);border-top:1px solid var(--hairline);}
+  .tab-item{color:var(--faint);font-size:10px;}
+  .tab-item.on{color:var(--ink);}
+  .tab-dot{width:4px;height:4px;border-radius:99px;background:var(--gold);margin:3px auto 0;opacity:0;}
+  .tab-item.on .tab-dot{opacity:1;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+  .fu{opacity:0;animation:fadeUp .5s cubic-bezier(.2,.7,.2,1) forwards;}
+</style>
+</head>
+<body x-data="{ scope: 'household', range: 'M', open: null }">
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="status-bar flex items-center justify-between px-6 text-[12px] font-semibold" style="color:var(--text)">
+      <span class="num">9:41</span>
+      <span class="flex items-center gap-1.5"><span>●●●</span><span>WiFi</span><span class="num">100%</span></span>
+    </div>
+
+    <div class="page paper">
+      <!-- 页头：标题 + 区间切换 -->
+      <div class="px-5 pt-2 pb-2">
+        <div class="flex items-end justify-between">
+          <div>
+            <h1 class="text-[26px] font-bold tracking-wide" style="color:var(--text)">趋势</h1>
+            <p class="text-[11px] mt-1" style="color:var(--sub)">我的家庭 · 4 位成员</p>
+          </div>
+          <div class="flex gap-1.5 pb-1">
+            <template x-for="r in [['D','30天'],['W','13周'],['M','6月'],['Y','5年']]" :key="r[0]">
+              <button class="chip" :class="range === r[0] && 'on'" @click="range = r[0]" x-text="r[1]"></button>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- 三 tab -->
+      <div class="px-5 pt-1">
+        <div class="seg">
+          <button :class="scope === 'household' && 'on'" @click="scope = 'household'; open = null">家庭净资产</button>
+          <button :class="scope === 'mine' && 'on'" @click="scope = 'mine'; open = null">我的净资产</button>
+          <button :class="scope === 'member' && 'on'" @click="scope = 'member'; open = null">成员净资产</button>
+        </div>
+      </div>
+
+      <!-- hero -->
+      <div class="px-5 pt-3">
+        <div class="hero-ink rounded-[22px] px-5 py-4 text-[#F7F3E8] fu">
+          <div class="relative z-10">
+            <!-- 家庭 -->
+            <template x-if="scope === 'household'">
+              <div>
+                <div class="flex items-center justify-between">
+                  <p class="text-[10px] tracking-[2px] opacity-70">家庭净资产（期末）</p>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full num" style="background:rgba(233,220,192,.16);color:var(--gold-light)">+1.8%</span>
+                </div>
+                <p class="num text-[27px] font-semibold mt-1 tracking-tight">¥ 3,333,200</p>
+                <div class="grid grid-cols-3 gap-2 mt-3 pt-3" style="border-top:1px solid rgba(233,220,192,.16)">
+                  <div><p class="text-[9px] opacity-55">累计增长</p><p class="num text-[11px] mt-0.5">+ 58,400</p></div>
+                  <div><p class="text-[9px] opacity-55">期初</p><p class="num text-[11px] mt-0.5">3,274,800</p></div>
+                  <div><p class="text-[9px] opacity-55">连涨</p><p class="num text-[11px] mt-0.5">3 个月</p></div>
+                </div>
+              </div>
+            </template>
+            <!-- 我的 -->
+            <template x-if="scope === 'mine'">
+              <div>
+                <div class="flex items-center justify-between">
+                  <p class="text-[10px] tracking-[2px] opacity-70">我的净资产（含私密）</p>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full num" style="background:rgba(233,220,192,.16);color:var(--gold-light)">+2.4%</span>
+                </div>
+                <p class="num text-[27px] font-semibold mt-1 tracking-tight">¥ 54,800</p>
+                <div class="grid grid-cols-3 gap-2 mt-3 pt-3" style="border-top:1px solid rgba(233,220,192,.16)">
+                  <div><p class="text-[9px] opacity-55">累计增长</p><p class="num text-[11px] mt-0.5">+ 1,280</p></div>
+                  <div><p class="text-[9px] opacity-55">期初</p><p class="num text-[11px] mt-0.5">53,520</p></div>
+                  <div><p class="text-[9px] opacity-55">连涨</p><p class="num text-[11px] mt-0.5">2 个月</p></div>
+                </div>
+              </div>
+            </template>
+            <!-- 成员 -->
+            <template x-if="scope === 'member'">
+              <div>
+                <div class="flex items-center justify-between">
+                  <p class="text-[10px] tracking-[2px] opacity-70">成员共享合计</p>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full" style="background:rgba(233,220,192,.16);color:var(--gold-light)">3 位成员</span>
+                </div>
+                <p class="num text-[27px] font-semibold mt-1 tracking-tight">¥ 244,000</p>
+                <div class="grid grid-cols-3 gap-2 mt-3 pt-3" style="border-top:1px solid rgba(233,220,192,.16)">
+                  <div><p class="text-[9px] opacity-55">已共享</p><p class="num text-[11px] mt-0.5">2 人</p></div>
+                  <div><p class="text-[9px] opacity-55">未共享</p><p class="num text-[11px] mt-0.5">1 人</p></div>
+                  <div><p class="text-[9px] opacity-55">最近更新</p><p class="num text-[11px] mt-0.5">11-06</p></div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- 图表：柱 + 环比虚线 -->
+      <div class="px-5 pt-4">
+        <div class="card px-4 pt-4 pb-3 fu" style="animation-delay:.06s">
+          <div class="flex items-center justify-between mb-1">
+            <p class="text-[12px] font-semibold" style="color:var(--text)"
+               x-text="scope === 'member' ? '各成员共享资产' : '月度净资产'"></p>
+            <span class="text-[9px]" style="color:var(--faint)" x-show="scope !== 'member'">柱＝期末　虚线＝环比</span>
+          </div>
+
+          <!-- 家庭 / 我的：柱状 + 虚线 -->
+          <svg x-show="scope !== 'member'" viewBox="0 0 320 150" class="w-full" style="height:150px">
+            <line x1="0" y1="132" x2="320" y2="132" stroke="#E7E3D8" stroke-width="1"/>
+            <template x-if="scope === 'household'">
+              <g>
+                <rect x="14" y="70" width="26" height="62" rx="5" fill="rgba(11,61,46,.16)"/>
+                <rect x="64" y="64" width="26" height="68" rx="5" fill="rgba(11,61,46,.22)"/>
+                <rect x="114" y="58" width="26" height="74" rx="5" fill="rgba(11,61,46,.3)"/>
+                <rect x="164" y="52" width="26" height="80" rx="5" fill="rgba(11,61,46,.42)"/>
+                <rect x="214" y="44" width="26" height="88" rx="5" fill="rgba(11,61,46,.62)"/>
+                <rect x="264" y="38" width="26" height="94" rx="5" fill="#0B3D2E"/>
+                <path d="M27,66 L77,60 L127,52 L177,46 L227,38 L277,32" fill="none" stroke="#C6A15B" stroke-width="1.6" stroke-dasharray="4 4" stroke-linecap="round"/>
+                <g fill="#C6A15B"><circle cx="27" cy="66" r="2"/><circle cx="77" cy="60" r="2"/><circle cx="127" cy="52" r="2"/><circle cx="177" cy="46" r="2"/><circle cx="227" cy="38" r="2"/><circle cx="277" cy="32" r="2"/></g>
+              </g>
+            </template>
+            <template x-if="scope === 'mine'">
+              <g>
+                <rect x="14" y="82" width="26" height="50" rx="5" fill="rgba(11,61,46,.16)"/>
+                <rect x="64" y="78" width="26" height="54" rx="5" fill="rgba(11,61,46,.22)"/>
+                <rect x="114" y="74" width="26" height="58" rx="5" fill="rgba(11,61,46,.3)"/>
+                <rect x="164" y="70" width="26" height="62" rx="5" fill="rgba(11,61,46,.42)"/>
+                <rect x="214" y="66" width="26" height="66" rx="5" fill="rgba(11,61,46,.62)"/>
+                <rect x="264" y="60" width="26" height="72" rx="5" fill="#0B3D2E"/>
+                <path d="M27,78 L77,74 L127,70 L177,66 L227,62 L277,56" fill="none" stroke="#C6A15B" stroke-width="1.6" stroke-dasharray="4 4" stroke-linecap="round"/>
+                <g fill="#C6A15B"><circle cx="27" cy="78" r="2"/><circle cx="77" cy="74" r="2"/><circle cx="127" cy="70" r="2"/><circle cx="177" cy="66" r="2"/><circle cx="227" cy="62" r="2"/><circle cx="277" cy="56" r="2"/></g>
+              </g>
+            </template>
+            <g fill="#A8B0AA" font-size="8" text-anchor="middle">
+              <text x="27" y="145">6月</text><text x="77" y="145">7月</text><text x="127" y="145">8月</text>
+              <text x="177" y="145">9月</text><text x="227" y="145">10月</text><text x="277" y="145">11月</text>
+            </g>
+          </svg>
+
+          <!-- 成员：横向对比柱 -->
+          <div x-show="scope === 'member'" x-transition.opacity class="pt-2">
+            <div class="flex items-end justify-around h-[150px] pb-1">
+              <div class="flex flex-col items-center gap-1.5">
+                <span class="num text-[10px]" style="color:var(--text)">88,000</span>
+                <div style="width:40px;height:52px;border-radius:8px;background:rgba(198,161,91,.55)"></div>
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold mt-1" style="background:rgba(198,161,91,.14);color:var(--gold-deep)">妈</div>
+                <span class="text-[10px]" style="color:var(--sub)">妈妈</span>
+              </div>
+              <div class="flex flex-col items-center gap-1.5">
+                <span class="num text-[10px]" style="color:var(--text)">156,000</span>
+                <div style="width:40px;height:92px;border-radius:8px;background:var(--ink)"></div>
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold mt-1" style="background:rgba(198,161,91,.14);color:var(--gold-deep)">爸</div>
+                <span class="text-[10px]" style="color:var(--sub)">爸爸</span>
+              </div>
+              <div class="flex flex-col items-center gap-1.5">
+                <span class="num text-[10px]" style="color:var(--faint)">0</span>
+                <div style="width:40px;height:6px;border-radius:8px;background:#E7E3D8"></div>
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold mt-1" style="background:var(--surface-warm);color:var(--faint);border:1px solid var(--hairline)">奶</div>
+                <span class="text-[10px]" style="color:var(--sub)">奶奶</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-[9px] mt-2 leading-relaxed" style="color:var(--faint)"
+             x-text="scope === 'household'
+               ? '家庭净资产只含所有成员主动共享的资产，不含任何成员的私密资产，全家人看到同一条曲线。'
+               : scope === 'mine'
+                 ? '我的净资产包含你录入的全部资产（含仅自己可见），不含其他成员的资产。'
+                 : '成员净资产只统计各成员共享给家庭的资产，私密资产不计入。'"></p>
+        </div>
+      </div>
+
+      <!-- 月度明细 / 成员明细 -->
+      <div class="px-5 pt-4 pb-24">
+        <div class="flex items-baseline justify-between mb-2">
+          <h2 class="text-[12px] font-semibold" style="color:var(--text)"
+              x-text="scope === 'member' ? '成员明细' : '近 6 个月明细'"></h2>
+          <span class="text-[9px]" style="color:var(--faint)" x-show="scope !== 'member'">点击行展开资产明细</span>
+        </div>
+
+        <div class="card px-4 py-1" x-show="scope !== 'member'">
+          <!-- 月份行 -->
+          <template x-for="(m, i) in [
+            {label:'11月', total:'3,333,200', delta:'+1.2%', up:true, items:[['自住房产','2,860,000'],['家庭活期','186,400'],['工资卡','42,800']]},
+            {label:'10月', total:'3,293,600', delta:'+0.8%', up:true, items:[['自住房产','2,860,000'],['家庭活期','172,300'],['工资卡','41,500']]},
+            {label:'9月',  total:'3,267,400', delta:'+0.5%', up:true, items:[['自住房产','2,860,000'],['家庭活期','160,900'],['工资卡','40,200']]},
+            {label:'8月',  total:'3,251,100', delta:'-0.3%', up:false,items:[['自住房产','2,860,000'],['家庭活期','155,600'],['工资卡','39,800']]},
+            {label:'7月',  total:'3,261,000', delta:'+0.6%', up:true, items:[['自住房产','2,860,000'],['家庭活期','152,400'],['工资卡','39,100']]},
+            {label:'6月',  total:'3,241,500', delta:'+0.4%', up:true, items:[['自住房产','2,860,000'],['家庭活期','148,700'],['工资卡','38,600']]}
+          ]" :key="m.label">
+            <div class="m-row cursor-pointer" @click="open = open === i ? null : i">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center text-[11px] num" style="background:rgba(11,61,46,.06);color:var(--ink)" x-text="m.label"></div>
+              <div class="flex-1 min-w-0">
+                <p class="num text-[13px] font-medium" style="color:var(--text)" x-text="m.total"></p>
+                <p class="text-[9px] mt-0.5" style="color:var(--faint)" x-text="open === i ? '收起明细' : '展开资产明细'"></p>
+              </div>
+              <span class="num text-[11px]" :style="m.up ? 'color:var(--success)' : 'color:var(--danger)'" x-text="m.delta"></span>
+              <span class="text-[10px]" style="color:var(--faint)" x-text="open === i ? '⌃' : '⌄'"></span>
+            </div>
+            <div x-show="open === i" x-transition class="pb-3 pl-11 pr-1">
+              <template x-for="it in m.items" :key="it[0]">
+                <div class="flex items-center justify-between py-1">
+                  <span class="text-[10px]" style="color:var(--sub)" x-text="it[0]"></span>
+                  <span class="num text-[10px]" style="color:var(--text)" x-text="it[1]"></span>
+                </div>
+              </template>
+            </div>
+          </template>
+        </div>
+
+        <!-- 成员列表 -->
+        <div class="card px-4 py-1" x-show="scope === 'member'" x-transition.opacity>
+          <div class="m-row">
+            <div class="w-9 h-9 rounded-full flex items-center justify-center text-[12px] font-semibold" style="background:rgba(198,161,91,.14);color:var(--gold-deep)">妈</div>
+            <div class="flex-1"><p class="text-[13px]" style="color:var(--text)">妈妈</p><p class="text-[9px] mt-0.5" style="color:var(--faint)">2 项资产 · 最近 11-06</p></div>
+            <span class="num text-[13px] font-medium" style="color:var(--text)">88,000</span>
+          </div>
+          <div class="m-row">
+            <div class="w-9 h-9 rounded-full flex items-center justify-center text-[12px] font-semibold" style="background:rgba(198,161,91,.14);color:var(--gold-deep)">爸</div>
+            <div class="flex-1"><p class="text-[13px]" style="color:var(--text)">爸爸</p><p class="text-[9px] mt-0.5" style="color:var(--faint)">1 项资产 · 最近 11-03</p></div>
+            <span class="num text-[13px] font-medium" style="color:var(--text)">156,000</span>
+          </div>
+          <div class="m-row">
+            <div class="w-9 h-9 rounded-full flex items-center justify-center text-[12px] font-semibold" style="background:var(--surface-warm);color:var(--faint);border:1px solid var(--hairline)">奶</div>
+            <div class="flex-1"><p class="text-[13px]" style="color:var(--text)">奶奶</p><p class="text-[9px] mt-0.5" style="color:var(--faint)">尚未共享资产</p></div>
+            <span class="text-[12px]" style="color:var(--faint)">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-bar h-[60px] flex items-start pt-2 absolute bottom-0 left-0 right-0">
+      <div class="tab-item flex-1 text-center"><div class="text-[17px] leading-none">⌂</div><div class="mt-1">首页</div><div class="tab-dot"></div></div>
+      <div class="tab-item flex-1 text-center on"><div class="text-[17px] leading-none">◔</div><div class="mt-1">趋势</div><div class="tab-dot"></div></div>
+      <div class="tab-item flex-1 text-center"><div class="text-[17px] leading-none">⟳</div><div class="mt-1">更新</div><div class="tab-dot"></div></div>
+      <div class="tab-item flex-1 text-center"><div class="text-[17px] leading-none">▤</div><div class="mt-1">报表</div><div class="tab-dot"></div></div>
+      <div class="tab-item flex-1 text-center"><div class="text-[17px] leading-none">◍</div><div class="mt-1">我的</div><div class="tab-dot"></div></div>
+    </div>
+  </div>
+  <div class="caption">家资 v0.8.0 · 家庭 / 我的 / 成员 三个净资产视角</div>
+</body>
+</html>

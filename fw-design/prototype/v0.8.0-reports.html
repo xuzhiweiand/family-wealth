@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家资 v0.8.0 · 报表「家庭 / 我的 / 成员」</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+  :root{
+    --ink:#0B3D2E; --ink-deep:#072A1F; --ink-soft:#14533F;
+    --gold:#C6A15B; --gold-light:#E9DCC0; --gold-deep:#A8853F;
+    --bg:#F7F5EF; --surface:#FFFFFF; --surface-warm:#FBFAF6;
+    --hairline:#E7E3D8; --divider:#F0EDE4;
+    --text:#1C2B26; --sub:#75807A; --faint:#A8B0AA;
+    --danger:#B4453C; --success:#0F7B5C;
+  }
+  *{font-family:-apple-system,'PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif;}
+  .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";}
+  body{min-height:100vh;background:radial-gradient(1100px 640px at 18% -12%,rgba(198,161,91,.09),transparent 60%),radial-gradient(820px 560px at 112% 112%,rgba(11,61,46,.4),transparent 55%),#101614;display:flex;align-items:center;justify-content:center;padding:56px 20px;}
+  .caption{position:fixed;left:0;right:0;bottom:22px;text-align:center;font-family:'Songti SC','STSong',serif;font-size:11px;letter-spacing:5px;color:rgba(233,220,192,.32);pointer-events:none;}
+  .phone{width:393px;height:852px;border-radius:46px;overflow:hidden;position:relative;background:var(--bg);box-shadow:0 40px 80px -24px rgba(0,0,0,.65),0 0 0 11px #1B2420,0 0 0 13px #2E3A34,0 0 90px -30px rgba(198,161,91,.25);}
+  .notch{height:30px;width:110px;background:#1B2420;border-radius:0 0 18px 18px;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:50;}
+  .status-bar{height:50px;padding-top:12px;}
+  .page{height:calc(852px - 50px);overflow-y:auto;position:relative;}
+  .page::-webkit-scrollbar{width:0;}
+  .paper{background-color:var(--bg);background-image:radial-gradient(700px 420px at 85% -8%,rgba(198,161,91,.08),transparent 60%),radial-gradient(520px 380px at -12% 30%,rgba(11,61,46,.05),transparent 55%);}
+  .hero-ink{background:radial-gradient(360px 240px at 88% -12%,rgba(198,161,91,.24),transparent 62%),radial-gradient(300px 300px at -12% 108%,rgba(20,83,63,.92),transparent 60%),linear-gradient(160deg,#0E4634 0%,var(--ink) 46%,var(--ink-deep) 100%);box-shadow:0 18px 40px -18px rgba(7,42,31,.5);position:relative;overflow:hidden;}
+  .hero-ink::before{content:"";position:absolute;width:230px;height:230px;border-radius:50%;border:1px solid rgba(233,220,192,.16);top:-96px;right:-74px;}
+  .hero-ink::after{content:"";position:absolute;width:156px;height:156px;border-radius:50%;border:1px solid rgba(233,220,192,.1);top:-44px;right:-22px;}
+  .card{background:var(--surface);border:1px solid #ECE8DD;border-radius:20px;box-shadow:0 2px 10px rgba(28,43,38,.05);}
+  .seg{background:var(--surface-warm);border:1px solid var(--hairline);border-radius:999px;padding:3px;display:flex;}
+  .seg button{flex:1;font-size:11px;padding:7px 0;border-radius:999px;color:var(--sub);transition:all .18s ease;white-space:nowrap;}
+  .seg button.on{background:var(--ink);color:#F7F3E8;font-weight:600;box-shadow:0 4px 10px -4px rgba(11,61,46,.4);}
+  .chip{border:1px solid var(--hairline);background:transparent;color:var(--sub);border-radius:999px;font-size:10px;padding:4px 10px;white-space:nowrap;}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#F7F3E8;}
+  .bar{height:8px;border-radius:999px;overflow:hidden;display:flex;}
+  .row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--divider);}
+  .row:last-child{border-bottom:0;}
+  .btn-ink{background:var(--ink);color:#F7F3E8;border-radius:14px;box-shadow:0 10px 22px -10px rgba(11,61,46,.5);}
+  .tab-bar{background:rgba(251,250,246,.92);backdrop-filter:blur(14px);border-top:1px solid var(--hairline);}
+  .tab-item{color:var(--faint);font-size:10px;}
+  .tab-item.on{color:var(--ink);}
+  .tab-dot{width:4px;height:4px;border-radius:99px;background:var(--gold);margin:3px auto 0;opacity:0;}
+  .tab-item.on .tab-dot{opacity:1;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+  .fu{opacity:0;animation:fadeUp .5s cubic-bezier(.2,.7,.2,1) forwards;}
+</style>
+</head>
+<body x-data="{ scope: 'household', mode: 'month', member: '妈妈' }">
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="status-bar flex items-center justify-between px-6 text-[12px] font-semibold" style="color:var(--text)">
+      <span class="num">9:41</span>
+      <span class="flex items-center gap-1.5"><span>●●●</span><span>WiFi</span><span class="num">100%</span></span>
+    </div>
+
+    <div class="page paper">
+      <!-- 页头 + 月度/年度 -->
+      <div class="px-5 pt-2 pb-2">
+        <div class="flex items-end justify-between">
+          <div>
+            <h1 class="text-[26px] font-bold tracking-wide" style="color:var(--text)">报表</h1>
+            <p class="text-[11px] mt-1" style="color:var(--sub)">我的家庭 · 4 位成员</p>
+          </div>
+          <div class="flex gap-1.5 pb-1">
+            <button class="chip" :class="mode === 'month' && 'on'" @click="mode = 'month'">月度报表</button>
+            <button class="chip" :class="mode === 'year' && 'on'" @click="mode = 'year'">年度报表</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 三 tab -->
+      <div class="px-5 pt-1">
+        <div class="seg">
+          <button :class="scope === 'household' && 'on'" @click="scope = 'household'">家庭报表</button>
+          <button :class="scope === 'mine' && 'on'" @click="scope = 'mine'">我的报表</button>
+          <button :class="scope === 'member' && 'on'" @click="scope = 'member'">成员报表</button>
+        </div>
+      </div>
+
+      <!-- 成员选择（仅成员 tab） -->
+      <div class="px-5 pt-3" x-show="scope === 'member'" x-transition.opacity>
+        <div class="flex gap-1.5">
+          <template x-for="m in ['妈妈','爸爸','奶奶']" :key="m">
+            <button class="chip" :class="member === m && 'on'" @click="member = m" x-text="m"></button>
+          </template>
+        </div>
+      </div>
+
+      <!-- hero -->
+      <div class="px-5 pt-3">
+        <div class="hero-ink rounded-[22px] px-5 py-4 text-[#F7F3E8] fu">
+          <div class="relative z-10">
+            <!-- 家庭 -->
+            <template x-if="scope === 'household'">
+              <div>
+                <div class="flex items-center justify-between">
+                  <p class="text-[10px] tracking-[2px] opacity-70" x-text="mode === 'month' ? '家庭净资产（11 月末）' : '家庭净资产（2026 年末）'"></p>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full num" style="background:rgba(233,220,192,.16);color:var(--gold-light)">环比 +1.8%</span>
+                </div>
+                <p class="num text-[26px] font-semibold mt-1 tracking-tight">¥ 3,333,200</p>
+                <div class="grid grid-cols-2 gap-2 mt-3 pt-3" style="border-top:1px solid rgba(233,220,192,.16)">
+                  <div><p class="text-[9px] opacity-55">期初</p><p class="num text-[11px] mt-0.5">3,274,800</p></div>
+                  <div><p class="text-[9px] opacity-55">本期变化</p><p class="num text-[11px] mt-0.5">+ 58,400</p></div>
+                </div>
+              </div>
+            </template>
+            <!-- 我的 -->
+            <template x-if="scope === 'mine'">
+              <div>
+                <div class="flex items-center justify-between">
+                  <p class="text-[10px] tracking-[2px] opacity-70">我的净资产（含私密）</p>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full num" style="background:rgba(233,220,192,.16);color:var(--gold-light)">环比 +2.4%</span>
+                </div>
+                <p class="num text-[26px] font-semibold mt-1 tracking-tight">¥ 54,800</p>
+                <div class="grid grid-cols-2 gap-2 mt-3 pt-3" style="border-top:1px solid rgba(233,220,192,.16)">
+                  <div><p class="text-[9px] opacity-55">期初</p><p class="num text-[11px] mt-0.5">53,520</p></div>
+                  <div><p class="text-[9px] opacity-55">本期变化</p><p class="num text-[11px] mt-0.5">+ 1,280</p></div>
+                </div>
+              </div>
+            </template>
+            <!-- 成员 -->
+            <template x-if="scope === 'member'">
+              <div>
+                <div class="flex items-center justify-between">
+                  <p class="text-[10px] tracking-[2px] opacity-70" x-text="member + ' 的共享资产'"></p>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full" style="background:rgba(233,220,192,.16);color:var(--gold-light)"
+                        x-text="member === '奶奶' ? '未共享' : '已共享'"></span>
+                </div>
+                <p class="num text-[26px] font-semibold mt-1 tracking-tight"
+                   x-text="member === '妈妈' ? '¥ 88,000' : member === '爸爸' ? '¥ 156,000' : '¥ 0'"></p>
+                <div class="grid grid-cols-2 gap-2 mt-3 pt-3" style="border-top:1px solid rgba(233,220,192,.16)">
+                  <div><p class="text-[9px] opacity-55">期初</p><p class="num text-[11px] mt-0.5" x-text="member === '妈妈' ? '86,000' : member === '爸爸' ? '156,000' : '0'"></p></div>
+                  <div><p class="text-[9px] opacity-55">本期变化</p><p class="num text-[11px] mt-0.5" x-text="member === '妈妈' ? '+ 2,000' : '0'"></p></div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- 期间选择 -->
+      <div class="px-5 pt-3">
+        <div class="flex items-center justify-between px-2">
+          <button class="text-[13px]" style="color:var(--faint)">‹</button>
+          <span class="text-[12px] num" style="color:var(--sub)" x-text="mode === 'month' ? '2026 年 11 月' : '2026 年'"></span>
+          <button class="text-[13px]" style="color:var(--faint)">›</button>
+        </div>
+      </div>
+
+      <!-- 资产构成 -->
+      <div class="px-5 pt-3">
+        <div class="card px-4 py-4 fu" style="animation-delay:.06s">
+          <p class="text-[12px] font-semibold mb-3" style="color:var(--text)">资产构成</p>
+
+          <!-- 家庭 -->
+          <template x-if="scope === 'household'">
+            <div>
+              <div class="bar">
+                <div style="width:91.4%;background:var(--ink)"></div>
+                <div style="width:7.3%;background:var(--gold)"></div>
+                <div style="width:1.3%;background:#E7E3D8"></div>
+              </div>
+              <div class="mt-3 space-y-2">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="flex items-center gap-1.5" style="color:var(--sub)"><span class="w-2 h-2 rounded-full" style="background:var(--ink)"></span>家庭资产</span>
+                  <span class="num" style="color:var(--text)">3,046,400 · 91.4%</span>
+                </div>
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="flex items-center gap-1.5" style="color:var(--sub)"><span class="w-2 h-2 rounded-full" style="background:var(--gold)"></span>成员资产</span>
+                  <span class="num" style="color:var(--text)">244,000 · 7.3%</span>
+                </div>
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="flex items-center gap-1.5" style="color:var(--sub)"><span class="w-2 h-2 rounded-full" style="background:#E7E3D8"></span>我的共享</span>
+                  <span class="num" style="color:var(--text)">42,800 · 1.3%</span>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- 我的 -->
+          <template x-if="scope === 'mine'">
+            <div>
+              <div class="bar">
+                <div style="width:78.1%;background:var(--ink)"></div>
+                <div style="width:21.9%;background:var(--gold)"></div>
+              </div>
+              <div class="mt-3 space-y-2">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="flex items-center gap-1.5" style="color:var(--sub)"><span class="w-2 h-2 rounded-full" style="background:var(--ink)"></span>已共享</span>
+                  <span class="num" style="color:var(--text)">42,800 · 78.1%</span>
+                </div>
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="flex items-center gap-1.5" style="color:var(--sub)"><span class="w-2 h-2 rounded-full" style="background:var(--gold)"></span>仅自己可见</span>
+                  <span class="num" style="color:var(--text)">12,000 · 21.9%</span>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- 成员 -->
+          <template x-if="scope === 'member'">
+            <div>
+              <div class="bar" x-show="member === '妈妈'">
+                <div style="width:68.2%;background:var(--ink)"></div>
+                <div style="width:31.8%;background:var(--gold)"></div>
+              </div>
+              <div class="bar" x-show="member === '爸爸'">
+                <div style="width:100%;background:var(--ink)"></div>
+              </div>
+              <div class="bar" x-show="member === '奶奶'">
+                <div style="width:100%;background:#E7E3D8"></div>
+              </div>
+              <div class="mt-3 space-y-2">
+                <template x-if="member === '妈妈'">
+                  <div>
+                    <div class="flex items-center justify-between text-[11px]">
+                      <span class="flex items-center gap-1.5" style="color:var(--sub)"><span class="w-2 h-2 rounded-full" style="background:var(--ink)"></span>存款</span>
+                      <span class="num" style="color:var(--text)">60,000 · 68.2%</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] mt-2">
+                      <span class="flex items-center gap-1.5" style="color:var(--sub)"><span class="w-2 h-2 rounded-full" style="background:var(--gold)"></span>理财</span>
+                      <span class="num" style="color:var(--text)">28,000 · 31.8%</span>
+                    </div>
+                  </div>
+                </template>
+                <template x-if="member === '爸爸'">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="flex items-center gap-1.5" style="color:var(--sub)"><span class="w-2 h-2 rounded-full" style="background:var(--ink)"></span>车辆</span>
+                    <span class="num" style="color:var(--text)">156,000 · 100%</span>
+                  </div>
+                </template>
+                <template x-if="member === '奶奶'">
+                  <p class="text-[11px]" style="color:var(--faint)">该成员尚未共享任何资产</p>
+                </template>
+              </div>
+            </div>
+          </template>
+
+          <p class="text-[10px] mt-3 leading-relaxed" style="color:var(--faint)"
+             x-text="scope === 'household'
+               ? '家庭报表不含任何成员的私密资产，所有成员看到的数字一致。'
+               : scope === 'mine'
+                 ? '我的报表包含你录入的全部资产，仅自己可查看与导出。'
+                 : '成员报表仅展示该成员主动共享的资产，私密部分不可见。'"></p>
+        </div>
+      </div>
+
+      <!-- 报表明细 -->
+      <div class="px-5 pt-4">
+        <h2 class="text-[12px] font-semibold mb-2" style="color:var(--text)">报表明细</h2>
+        <div class="card px-4">
+          <div class="row">
+            <span class="text-[12px] flex-1" style="color:var(--sub)">资产项数</span>
+            <span class="num text-[12px]" style="color:var(--text)"
+                  x-text="scope === 'household' ? '6 项（4 位成员）' : scope === 'mine' ? '3 项（含 1 项私密）' : member === '妈妈' ? '2 项' : member === '爸爸' ? '1 项' : '0 项'"></span>
+          </div>
+          <div class="row">
+            <span class="text-[12px] flex-1" style="color:var(--sub)">本期新增录入</span>
+            <span class="num text-[12px]" style="color:var(--success)"
+                  x-text="scope === 'household' ? '+ ¥ 58,400' : scope === 'mine' ? '+ ¥ 1,280' : member === '妈妈' ? '+ ¥ 2,000' : '—'"></span>
+          </div>
+          <div class="row">
+            <span class="text-[12px] flex-1" style="color:var(--sub)">本期减少</span>
+            <span class="num text-[12px]" style="color:var(--danger)"
+                  x-text="scope === 'household' ? '- ¥ 6,200' : '—'"></span>
+          </div>
+          <div class="row">
+            <span class="text-[12px] flex-1" style="color:var(--sub)">快照日期</span>
+            <span class="num text-[12px]" style="color:var(--text)">2026-11-06</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 导出 + 隐私说明 -->
+      <div class="px-5 pt-4 pb-24">
+        <button class="btn-ink w-full py-3.5 text-[13px] font-semibold"
+                x-text="scope === 'household' ? '导出家庭报表' : scope === 'mine' ? '导出我的报表' : '导出成员报表'"></button>
+        <p class="text-[10px] mt-2 text-center" style="color:var(--faint)"
+           x-text="scope === 'household' ? '家资' + (mode === 'month' ? '月报' : '年报') + '-家庭-2026-11.html'
+             : scope === 'mine' ? '家资' + (mode === 'month' ? '月报' : '年报') + '-我的-2026-11.html'
+             : '家资' + (mode === 'month' ? '月报' : '年报') + '-' + member + '-2026-11.html'"></p>
+        <p class="text-[9px] mt-3 text-center leading-relaxed" style="color:var(--faint)">
+          报表仅保存在本机，导出文件不包含任何成员的私密资产
+        </p>
+      </div>
+    </div>
+
+    <div class="tab-bar h-[60px] flex items-start pt-2 absolute bottom-0 left-0 right-0">
+      <div class="tab-item flex-1 text-center"><div class="text-[17px] leading-none">⌂</div><div class="mt-1">首页</div><div class="tab-dot"></div></div>
+      <div class="tab-item flex-1 text-center"><div class="text-[17px] leading-none">◔</div><div class="mt-1">趋势</div><div class="tab-dot"></div></div>
+      <div class="tab-item flex-1 text-center"><div class="text-[17px] leading-none">⟳</div><div class="mt-1">更新</div><div class="tab-dot"></div></div>
+      <div class="tab-item flex-1 text-center on"><div class="text-[17px] leading-none">▤</div><div class="mt-1">报表</div><div class="tab-dot"></div></div>
+      <div class="tab-item flex-1 text-center"><div class="text-[17px] leading-none">◍</div><div class="mt-1">我的</div><div class="tab-dot"></div></div>
+    </div>
+  </div>
+  <div class="caption">家资 v0.8.0 · 家庭 / 我的 / 成员 三套报表</div>
+</body>
+</html>

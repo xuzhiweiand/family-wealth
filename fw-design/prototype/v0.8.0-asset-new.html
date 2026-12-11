@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家资 v0.8.0 · 新增资产「录入人与共享」</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<style>
+  :root{
+    --ink:#0B3D2E; --ink-deep:#072A1F; --ink-soft:#14533F;
+    --gold:#C6A15B; --gold-light:#E9DCC0; --gold-deep:#A8853F;
+    --bg:#F7F5EF; --surface:#FFFFFF; --surface-warm:#FBFAF6;
+    --hairline:#E7E3D8; --divider:#F0EDE4;
+    --text:#1C2B26; --sub:#75807A; --faint:#A8B0AA;
+    --danger:#B4453C; --success:#0F7B5C;
+  }
+  * { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif; }
+  .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+  body {
+    min-height:100vh;
+    background:
+      radial-gradient(1100px 640px at 18% -12%, rgba(198,161,91,.09), transparent 60%),
+      radial-gradient(820px 560px at 112% 112%, rgba(11,61,46,.4), transparent 55%),
+      #101614;
+    display:flex; align-items:center; justify-content:center; padding:56px 20px;
+  }
+  .caption { position:fixed; left:0; right:0; bottom:22px; text-align:center;
+    font-family:'Songti SC','STSong',serif; font-size:11px; letter-spacing:5px;
+    color:rgba(233,220,192,.32); pointer-events:none; }
+  .phone { width:393px; height:852px; border-radius:46px; overflow:hidden; position:relative;
+    background:var(--bg);
+    box-shadow: 0 40px 80px -24px rgba(0,0,0,.65), 0 0 0 11px #1B2420, 0 0 0 13px #2E3A34,
+                0 0 90px -30px rgba(198,161,91,.25); }
+  .notch { height:30px; width:110px; background:#1B2420; border-radius:0 0 18px 18px;
+    position:absolute; top:0; left:50%; transform:translateX(-50%); z-index:50; }
+  .status-bar { height:50px; padding-top:12px; }
+  .page { height:calc(852px - 50px); overflow-y:auto; position:relative; }
+  .page::-webkit-scrollbar { width:0; }
+  .paper {
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(700px 420px at 85% -8%, rgba(198,161,91,.08), transparent 60%),
+      radial-gradient(520px 380px at -12% 30%, rgba(11,61,46,.05), transparent 55%);
+  }
+  .card { background:var(--surface); border:1px solid #ECE8DD; border-radius:20px;
+    box-shadow:0 2px 10px rgba(28,43,38,.05); }
+  .chip { border:1px solid var(--hairline); background:var(--surface); color:var(--sub);
+    border-radius:999px; font-size:12px; padding:6px 14px; transition:all .18s ease; white-space:nowrap; }
+  .chip.on { background:var(--ink); border-color:var(--ink); color:#F7F3E8; font-weight:600; }
+  .input-card { background:var(--surface-warm); border:1px solid var(--hairline); border-radius:14px;
+    outline:none; transition:border-color .2s ease, box-shadow .2s ease; }
+  .input-card:focus { border-color:var(--gold); box-shadow:0 0 0 3px rgba(198,161,91,.14); }
+  .btn-ink { background:var(--ink); color:#F7F3E8; border-radius:16px;
+    box-shadow:0 10px 22px -10px rgba(11,61,46,.5); transition:opacity .18s ease, transform .18s ease; }
+  .btn-ink:active { opacity:.88; transform:translateY(1px); }
+  .switch { width:44px; height:26px; border-radius:999px; background:#D8D3C6; position:relative; transition:background .2s ease; flex:none; }
+  .switch.on { background:var(--ink); }
+  .switch::after { content:""; position:absolute; width:20px; height:20px; border-radius:50%; background:#fff;
+    top:3px; left:3px; transition:left .2s cubic-bezier(.3,.7,.3,1); box-shadow:0 1px 3px rgba(0,0,0,.18); }
+  .switch.on::after { left:21px; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(14px);} to{opacity:1;transform:translateY(0);} }
+  .fu { opacity:0; animation:fadeUp .5s cubic-bezier(.2,.7,.2,1) forwards; }
+</style>
+</head>
+<body x-data="{
+  type: 'cash',
+  shared: true,
+  name: '工资卡',
+  amount: '42800',
+  date: new Date().toISOString().slice(0, 10),
+  get today(){ return new Date().toISOString().slice(0, 10); },
+  get isPast(){ return !!this.date && this.date < this.today; },
+  get preview(){ return this.shared ? '家人可见 · 计入家庭净资产' : '仅自己可见 · 不计入家庭净资产'; }
+}">
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="status-bar flex items-center justify-between px-6 text-[12px] font-semibold" style="color:var(--text)">
+      <span class="num">9:41</span>
+      <span class="flex items-center gap-1.5"><span>●●●</span><span>WiFi</span><span class="num">100%</span></span>
+    </div>
+
+    <div class="page paper">
+      <!-- 导航 -->
+      <div class="px-5 pt-1 pb-2 flex items-center justify-between">
+        <button class="text-[13px]" style="color:var(--sub)">‹ 返回</button>
+        <span class="text-[15px] font-semibold" style="color:var(--text)">新增资产</span>
+        <span class="w-10"></span>
+      </div>
+
+      <!-- 金额 -->
+      <div class="px-5 pt-3">
+        <div class="card px-5 py-5 fu" style="animation-delay:.05s">
+          <p class="text-[10px] tracking-[2px]" style="color:var(--faint)">金额（元）</p>
+          <div class="flex items-end gap-1 mt-1">
+            <span class="text-[20px] font-semibold" style="color:var(--gold-deep)">¥</span>
+            <input x-model="amount" class="num text-[34px] font-semibold w-full outline-none bg-transparent"
+                   style="color:var(--text)" inputmode="decimal">
+          </div>
+          <div class="h-px mt-3" style="background:linear-gradient(90deg,transparent,rgba(198,161,91,.5),transparent)"></div>
+          <p class="text-[10px] mt-3" style="color:var(--faint)">按当前余额录入，会同时生成一条历史快照</p>
+        </div>
+      </div>
+
+      <!-- 基本信息 -->
+      <div class="px-5 pt-4 fu" style="animation-delay:.1s">
+        <div class="card px-4 py-1">
+          <div class="row" style="display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--divider)">
+            <span class="text-[12px] w-16" style="color:var(--sub)">名称</span>
+            <input x-model="name" class="flex-1 text-[13px] outline-none bg-transparent text-right" style="color:var(--text)">
+          </div>
+          <div style="padding:12px 0">
+            <span class="text-[12px]" style="color:var(--sub)">类型</span>
+            <div class="flex gap-2 mt-2 overflow-x-auto" style="scrollbar-width:none">
+              <template x-for="t in [['cash','现金'],['deposit','存款'],['investment','投资'],['property','房产'],['vehicle','车辆'],['debt','负债']]" :key="t[0]">
+                <button class="chip" :class="type === t[0] && 'on'" @click="type = t[0]" x-text="t[1]"></button>
+              </template>
+            </div>
+          </div>
+
+          <!-- 记账日期 -->
+          <div style="padding:13px 0;border-top:1px solid var(--divider)">
+            <div class="flex items-center gap-3">
+              <span class="text-[12px] w-16" style="color:var(--sub)">记账日期</span>
+              <div class="flex-1 flex items-center justify-end gap-2">
+                <span class="text-[10px] px-2 py-0.5 rounded-full" x-show="date === today"
+                      style="background:rgba(15,123,92,.1);color:var(--success)">今天</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full" x-show="isPast"
+                      style="background:rgba(198,161,91,.14);color:var(--gold-deep)">补录</span>
+                <input type="date" x-model="date" class="num text-[13px] text-right outline-none bg-transparent"
+                       style="color:var(--text)">
+              </div>
+            </div>
+            <p class="text-[10px] mt-1.5 leading-relaxed" style="color:var(--faint)">
+              默认今天；补录历史余额时可选择过去的日期，趋势图会按该日期落点。
+            </p>
+            <p class="text-[10px] mt-1" x-show="isPast" style="color:var(--gold-deep)"
+               x-text="'本次将按 ' + date + ' 记入历史快照'"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 录入人与共享 -->
+      <div class="px-5 pt-4 fu" style="animation-delay:.15s">
+        <div class="card px-4 py-1">
+          <div style="display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--divider)">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-semibold"
+                 style="background:rgba(11,61,46,.08);color:var(--ink)">徐</div>
+            <div class="flex-1">
+              <p class="text-[13px]" style="color:var(--text)">录入人：我（小徐）</p>
+              <p class="text-[10px] mt-0.5" style="color:var(--faint)">由当前登录账号决定，不可更改</p>
+            </div>
+            <span class="text-[10px] px-2 py-1 rounded-full" style="background:var(--surface-warm);color:var(--faint);border:1px solid var(--hairline)">只读</span>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:12px;padding:14px 0">
+            <div class="flex-1">
+              <p class="text-[13px]" style="color:var(--text)">共享给家庭成员</p>
+              <p class="text-[10px] mt-0.5 leading-relaxed" style="color:var(--faint)"
+                 x-text="shared ? '家人可见，并计入家庭净资产' : '仅自己可见，不计入家庭净资产，家人在任何页面都看不到'"></p>
+            </div>
+            <button class="switch" :class="shared && 'on'" @click="shared = !shared" aria-label="共享开关"></button>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-2 mt-3 px-1">
+          <span class="text-[12px]" :style="shared ? 'color:var(--success)' : 'color:var(--faint)'">●</span>
+          <p class="text-[10px] leading-relaxed" style="color:var(--faint)" x-text="preview"></p>
+        </div>
+        <p class="text-[10px] mt-1 px-1 leading-relaxed" style="color:var(--faint)">
+          默认值取自「我的 → 设置 → 新资产默认共享」，仅影响之后新建的资产。
+        </p>
+      </div>
+
+      <!-- 保存 -->
+      <div class="px-5 pt-6 pb-10">
+        <button class="btn-ink w-full py-3.5 text-[14px] font-semibold">保存资产</button>
+      </div>
+    </div>
+  </div>
+  <div class="caption">家资 v0.8.0 · 录入人只读 · 共享开关默认开启</div>
+</body>
+</html>
